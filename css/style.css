@@ -974,5 +974,7 @@ img.gorro{transform:scaleX(-1) rotate(-14deg);left:-.2em}
 .dona.on{background:transparent;color:var(--creme)}
 .dona.on span{opacity:1;font-weight:600}
 .dona.on .av.dona-av{border-color:var(--kraft);box-shadow:0 0 0 2.5px var(--creme)}
-@media (min-width:761px){.donas{flex-wrap:wrap;gap:14px}}
+.donas{cursor:grab;-webkit-user-select:none;user-select:none}
+#prateleira{touch-action:pan-y}
+.dona .av img{pointer-events:none;-webkit-user-drag:none}
 .l-capa .e-ph{font-size:.82rem;overflow-wrap:anywhere;hyphens:auto}

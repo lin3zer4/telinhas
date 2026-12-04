@@ -904,3 +904,13 @@ body.sem-rolar{overflow:hidden}
 .est-add-painel img.mini,.est-add-painel .ph.mini{width:42px;height:62px;object-fit:cover;border-radius:3px;flex:none}
 .est-add-painel .sug-prev img.mini,.est-add-painel .sug-prev .ph.mini{width:64px;height:94px}
 .ck-botoes .btn .ic{width:16px;height:16px}
+
+/* ícones no lugar dos emojis antigos */
+.ff-onde .lnk,.mandar-foto .mf-txt,.cadeado,.fora-chip,.com-ic,.segmento span{display:inline-flex;align-items:center;gap:5px}
+.ff-onde .lnk .ic{width:14px;height:14px}
+.mandar-foto .ic{width:18px;height:18px}
+.cadeado .ic,.segmento span .ic{width:13px;height:13px}
+.fora-chip .ic{width:12px;height:12px}
+.com-ic .ic{width:15px;height:15px;color:var(--cereja)}
+.perfis-x .ic,.zoom .fechar .ic{width:20px;height:20px}
+.est-fechar .ic{width:16px;height:16px}

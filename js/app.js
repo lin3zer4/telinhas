@@ -303,7 +303,7 @@
             <span class="tag ${esc(e.tipo)}">${esc(e.tipo)}</span>
             <h3>${esc(e.titulo)}</h3>
             ${e.descricao ? `<p class="muted">${esc(e.descricao)}</p>` : ""}
-            ${e.local ? `<p class="muted">📍 ${esc(e.local)}</p>` : ""}
+            ${e.local ? `<p class="muted com-ic">${IC.local}${esc(e.local)}</p>` : ""}
             <div class="linha">
               <div class="quem">${ps.length ? ps.map(p => `<span class="${p.status}">${esc(nome(p.membro_id))}</span>`).join("") : `<span>ninguém confirmou ainda</span>`}</div>
               ${passou ? "" : `<div class="rsvp" role="group" aria-label="Sua presença">${["vou","talvez","nao"].map(s => `<button class="btn mini" type="button" data-rsvp="${e.id}" data-status="${s}" aria-pressed="${meu && meu.status === s}">${ROT[s]}</button>`).join("")}</div>`}
@@ -397,7 +397,7 @@
             ${f.streaming || f.drive_url || f.trailer_url ? `<div class="ff-onde">
               <span class="ff-onde-t">onde ver</span>
               ${f.streaming ? `<span class="stream">${esc(f.streaming)}</span>` : ""}
-              ${btnLink(f.drive_url, "▶ assistir no drive", "drive")}${btnLink(f.trailer_url, "trailer", "trailer")}
+              ${btnLink(f.drive_url, `${IC.play}assistir no drive`, "drive")}${btnLink(f.trailer_url, "trailer", "trailer")}
             </div>` : ""}
             ${EU ? `<details class="edita-f"><summary>editar sinopse, pôster e links</summary>
               <form class="form-edita-filme" data-id="${f.id}">
@@ -504,7 +504,7 @@
         </div>
         ${visiveis.length ? `<ul class="reviews">${visiveis.map(a => `
           <li${a.publica === false ? ` class="secreta"` : ""}>
-            <div class="rv-topo"><b>${esc(nome(a.membro_id))}</b>${estrelasHTML(a.estrelas)}${a.publica === false ? `<span class="cadeado">🔒 só você vê</span>` : ""}</div>
+            <div class="rv-topo"><b>${esc(nome(a.membro_id))}</b>${estrelasHTML(a.estrelas)}${a.publica === false ? `<span class="cadeado">${IC.cadeado}só você vê</span>` : ""}</div>
             ${a.texto ? (a.spoiler ? `<button class="spoiler" type="button" data-spoiler>tem spoiler · toque para ler</button><p class="rv-txt escondido">${esc(a.texto)}</p>` : `<p class="rv-txt">${esc(a.texto)}</p>`) : ""}
           </li>`).join("")}</ul>` : ""}
         <form class="form-avaliar" data-tipo="${tipo}" data-item="${esc(String(item))}">
@@ -517,7 +517,7 @@
             <label class="check"><input type="checkbox" name="spoiler"${minha && minha.spoiler ? " checked" : ""} ${EU ? "" : "disabled"}> tem spoiler</label>
             <div class="segmento mini-seg" role="radiogroup" aria-label="quem vê">
               <label><input type="radio" name="vis" value="publica"${!minha || minha.publica !== false ? " checked" : ""} ${EU ? "" : "disabled"}><span>todo mundo vê</span></label>
-              <label><input type="radio" name="vis" value="secreta"${minha && minha.publica === false ? " checked" : ""} ${EU ? "" : "disabled"}><span>🔒 só eu</span></label>
+              <label><input type="radio" name="vis" value="secreta"${minha && minha.publica === false ? " checked" : ""} ${EU ? "" : "disabled"}><span>${IC.cadeado}só eu</span></label>
             </div>
             <button class="btn cheio mini" type="submit" ${EU ? "" : "disabled"}>Salvar</button>
           </div>
@@ -554,7 +554,7 @@
           <div class="capa">${P.capa ? `<img src="${esc(P.capa)}" alt="Capa de ${esc(P.titulo)}">` : `<div class="art"><span class="au">${esc(P.autora || "")}</span><span class="ti">${esc(P.titulo)}</span></div>`}</div>
           <div class="info"><span class="t">${esc(P.titulo)}</span><span class="a">${esc(P.autora || "")}</span>
             ${P.sinopse ? `<p>${esc(P.sinopse)}</p>` : ""}
-            ${P.drive_url ? `<div class="ff-onde livro-onde"><span class="ff-onde-t">onde ler</span><a class="lnk drive" href="${esc(P.drive_url)}" target="_blank" rel="noopener">📖 ler no drive</a></div>` : ""}
+            ${P.drive_url ? `<div class="ff-onde livro-onde"><span class="ff-onde-t">onde ler</span><a class="lnk drive" href="${esc(P.drive_url)}" target="_blank" rel="noopener">${IC.livro}ler no drive</a></div>` : ""}
             ${P.inicio ? `<div class="contagem"><b>${data(P.inicio).getDate()}/${data(P.inicio).getMonth() + 1}</b><span>começa a leitura${P.fim ? `, até ${data(P.fim).getDate()}/${data(P.fim).getMonth() + 1}` : ""}.</span></div>` : ""}
           </div>
         </div>
@@ -590,7 +590,7 @@
             <span class="t">${esc(L.titulo)}</span><span class="a">${esc(L.autora)}</span>
             ${L.citacao ? `<blockquote class="citacao">“${esc(L.citacao)}”</blockquote>` : ""}
             <p>${esc(L.sinopse)}</p>
-            ${L.drive_url ? `<div class="ff-onde livro-onde"><span class="ff-onde-t">onde ler</span><a class="lnk drive" href="${esc(L.drive_url)}" target="_blank" rel="noopener">📖 ler no drive</a></div>` : ""}
+            ${L.drive_url ? `<div class="ff-onde livro-onde"><span class="ff-onde-t">onde ler</span><a class="lnk drive" href="${esc(L.drive_url)}" target="_blank" rel="noopener">${IC.livro}ler no drive</a></div>` : ""}
             <dl class="dados">${L.ficha.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
             <div class="contagem"><b>${num}</b><span>${txt}</span></div>
           </div>
@@ -628,6 +628,10 @@
     estrelaCheia: ic(`<path d="M12 3.8l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.4l-5.1 2.8 1.1-5.6-4.2-3.9 5.7-.7z" fill="currentColor"/>`),
     check: ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`),
     pular: ic(`<path d="M5 12h12M13 7l5 5-5 5"/>`),
+    local: ic(`<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>`),
+    cadeado: ic(`<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>`),
+    camera: ic(`<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>`),
+    play: ic(`<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>`),
   };
 
   // ---------- check-in do livro do mês ----------
@@ -894,7 +898,7 @@
               </div>
               ${fs.length ? `<span class="sug-fans">${minha ? "querem: " : ""}${esc(fs.map(q => nome(q.membro_id)).filter(Boolean).join(", "))}</span>` : ""}
             </div>
-            <button class="est-fechar" type="button" data-lombada="${x.id}" aria-label="Guardar de volta">✕</button>
+            <button class="est-fechar" type="button" data-lombada="${x.id}" aria-label="Guardar de volta">${IC.fechar}</button>
           </div>`;
       }).join("");
       return `
@@ -1058,10 +1062,10 @@
     const meu = p && EU && EU.id === p.id;
     P.innerHTML = meu ? `
       <div class="perfis-caixa">
-        <button class="perfis-x" type="button" data-perfis="fechar" aria-label="Fechar">✕</button>
+        <button class="perfis-x" type="button" data-perfis="fechar" aria-label="Fechar">${IC.fechar}</button>
         ${avatar(p.nome, "grande", p.icone)}
         <h2>oi, ${esc(p.nome.toLowerCase())}!</h2>
-        <label class="btn mandar-foto">📷 mandar uma foto<input type="file" accept="image/*" id="foto-perfil" hidden></label>
+        <label class="btn mandar-foto"><span class="mf-txt">${IC.camera}mandar uma foto</span><input type="file" accept="image/*" id="foto-perfil" hidden></label>
         <p class="perfis-sub">ou escolha um adesivo</p>
         <div class="icones" role="radiogroup" aria-label="Ícone do perfil">
           <button class="icone${p.icone ? "" : " on"}" type="button" data-icone="" aria-label="Só a inicial" style="--c:${corDe(p.nome)}"><span>${esc(p.nome.charAt(0).toLowerCase())}</span></button>
@@ -1071,7 +1075,7 @@
         <button class="perfis-link" type="button" data-perfis="lista">← outros perfis</button>
       </div>` : p ? `
       <div class="perfis-caixa">
-        <button class="perfis-x" type="button" data-perfis="fechar" aria-label="Fechar">✕</button>
+        <button class="perfis-x" type="button" data-perfis="fechar" aria-label="Fechar">${IC.fechar}</button>
         ${avatar(p.nome, "grande", p.icone)}
         <h2>oi, ${esc(p.nome.toLowerCase())}!</h2>
         <form class="perfis-form" id="form-perfil" data-id="${esc(p.id)}" data-novo="${p.tem_senha ? "" : "1"}">
@@ -1087,7 +1091,7 @@
         <button class="perfis-link" type="button" data-perfis="lista">← outros perfis</button>
       </div>` : `
       <div class="perfis-caixa">
-        <button class="perfis-x" type="button" data-perfis="fechar" aria-label="Fechar">✕</button>
+        <button class="perfis-x" type="button" data-perfis="fechar" aria-label="Fechar">${IC.fechar}</button>
         <h2 class="perfis-tit">quem está aí?</h2>
         <div class="perfis-grade">${lista.map(m => `
           <button class="perfil${EU && EU.id === m.id ? " atual" : ""}" type="button" data-perfil="${esc(m.id)}">
@@ -1146,9 +1150,9 @@
   }
   P.addEventListener("change", async e => {
     if (e.target.id !== "foto-perfil" || !e.target.files[0]) return;
-    const rot = e.target.closest("label"); rot.classList.add("enviando"); rot.firstChild.textContent = "enviando…";
+    const rot = e.target.closest("label"); rot.classList.add("enviando"); rot.querySelector(".mf-txt").textContent = "enviando…";
     try { await DB.minhaFoto(await reduzirFoto(e.target.files[0])); await mostrar(); abrirPerfis(EU && EU.id); aviso("Foto nova! ♡"); }
-    catch (err) { aviso(err.message); rot.classList.remove("enviando"); rot.firstChild.textContent = "📷 mandar uma foto"; }
+    catch (err) { aviso(err.message); rot.classList.remove("enviando"); rot.querySelector(".mf-txt").innerHTML = `${IC.camera}mandar uma foto`; }
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !P.hidden) { try { sessionStorage.setItem("telinhas-espiar", "1"); } catch (_) {} fecharPerfis(); } });
 
@@ -1161,7 +1165,7 @@
     z.className = "zoom";
     z.setAttribute("role", "dialog");
     z.setAttribute("aria-label", "Pôster");
-    z.innerHTML = `<img src="${esc(src)}" alt=""><button class="fechar" type="button" aria-label="Fechar">✕</button>`;
+    z.innerHTML = `<img src="${esc(src)}" alt=""><button class="fechar" type="button" aria-label="Fechar">${IC.fechar}</button>`;
     const fechar = () => { z.classList.remove("aberto"); setTimeout(() => z.remove(), 200); document.removeEventListener("keydown", esc_); };
     const esc_ = e => { if (e.key === "Escape") fechar(); };
     z.addEventListener("click", e => { if (e.target.tagName !== "IMG") fechar(); });
@@ -1251,7 +1255,7 @@
     outro.hidden = v !== "outro"; outro.required = v === "outro";
     chip.hidden = !v;
     chip.className = "fora-chip" + (v && v !== "EUA" ? " fora" : "");
-    chip.textContent = v === "EUA" ? "dos EUA" : "fora dos EUA ✓";
+    chip.innerHTML = v === "EUA" ? "dos EUA" : `fora dos EUA ${IC.check}`;
   });
   app.addEventListener("input", e => {
     if (e.target.id === "cap-range") $("#cap-out").textContent = e.target.value;
@@ -1277,7 +1281,7 @@
     } else if (f.classList.contains("form-avaliar")) {
       const n = Number((f.querySelector("input[name=estrelas]:checked") || {}).value || 0);
       if (!n) return aviso("Escolha de 1 a 5 estrelas.");
-      tenta(() => DB.avaliar(f.dataset.tipo, f.dataset.item, n, (d.texto || "").trim(), !!d.spoiler, d.vis !== "secreta"), d.vis === "secreta" ? "Review secreta salva 🔒" : "Avaliação salva ♡");
+      tenta(() => DB.avaliar(f.dataset.tipo, f.dataset.item, n, (d.texto || "").trim(), !!d.spoiler, d.vis !== "secreta"), d.vis === "secreta" ? "Review secreta salva" : "Avaliação salva ♡");
     } else if (f.id === "form-sugestao") {
       const base = sugEscolha
         ? { titulo: sugEscolha.titulo, titulo_original: sugEscolha.titulo_original || "", autor: sugEscolha.autor || "", ano: sugEscolha.ano || null, capa_url: sugEscolha.capa_url || "", sinopse: sugEscolha.sinopse || "", pais: sugEscolha.pais || "", genero: sugEscolha.genero || "", fonte: sugTipo === "livro" ? "openlibrary" : "tmdb", fonte_id: sugEscolha.id || null }

@@ -1052,6 +1052,35 @@
   // capas que vêm de fora (Open Library pode demorar): mostra o título colorido até a imagem chegar
   document.addEventListener("load", e => { const i = e.target; if (i && i.classList && i.classList.contains("fade")) i.classList.add("ok"); }, true);
 
+  // ---------- arrastar para o lado ----------
+  // prateleira: arrastar troca de página; fileira das donas: arrastar com o mouse rola (no celular o dedo já rola)
+  let arrasto = null, engoleClique = false;
+  app.addEventListener("pointerdown", e => {
+    const prat = e.target.closest("#prateleira"), donas = e.target.closest(".donas");
+    if (!prat && !donas) return;
+    arrasto = { x: e.clientX, y: e.clientY, prat, donas, scroll: donas ? donas.scrollLeft : 0, tipo: e.pointerType };
+  });
+  window.addEventListener("pointermove", e => {
+    if (!arrasto || !arrasto.donas || arrasto.tipo !== "mouse") return;
+    const dx = e.clientX - arrasto.x;
+    if (Math.abs(dx) > 4) { arrasto.donas.scrollLeft = arrasto.scroll - dx; arrasto.movido = true; }
+  });
+  window.addEventListener("pointerup", e => {
+    if (!arrasto) return;
+    const a = arrasto; arrasto = null;
+    const dx = e.clientX - a.x, dy = e.clientY - a.y;
+    if (a.donas && a.movido) engoleClique = true;
+    if (a.prat && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      const b = a.prat.querySelector(`[data-est-pag="${dx < 0 ? 1 : -1}"]`);
+      engoleClique = true;
+      if (b && !b.disabled) b.click();
+    }
+    if (engoleClique) setTimeout(() => { engoleClique = false; }, 60);
+  });
+  window.addEventListener("pointercancel", () => { arrasto = null; });
+  // depois de arrastar, o toque não conta como clique (não abre livro nem troca de dona sem querer)
+  app.addEventListener("click", e => { if (engoleClique && e.isTrusted) { engoleClique = false; e.stopPropagation(); e.preventDefault(); } }, true);
+
   // ---------- roteador ----------
   const VIEWS = { inicio: capa, programacao, filmes, livros, estantes: () => estantes(), sugestoes: () => estantes(), sorteio: () => estantes("sorteio"), regras, aniversarios };
   async function mostrar() {

@@ -914,3 +914,7 @@ body.sem-rolar{overflow:hidden}
 .com-ic .ic{width:15px;height:15px;color:var(--cereja)}
 .perfis-x .ic,.zoom .fechar .ic{width:20px;height:20px}
 .est-fechar .ic{width:16px;height:16px}
+.sort-lnk{background:none;border:0;padding:0;font:inherit;font-size:.82rem;color:var(--tinta-suave);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sort-lnk:hover{color:var(--cereja)}
+.sort-pular{display:block;align-self:flex-start;text-align:left;margin:2px 0 8px}
+.sort-pulei{font-size:.8rem;color:var(--tinta-suave);margin:2px 0 8px}

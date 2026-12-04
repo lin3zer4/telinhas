@@ -120,3 +120,6 @@ Enquanto isso não estiver pronto, dá para sugerir filmes em "não achou? preen
 1. Em `js/config.js`, troque o bloco `livro` (título, autora, datas, perguntas) com as metas da semana. O calendário se atualiza sozinho.
 2. Troque `filmesMes` e `filmesMesNome` para abrir uma nova votação.
 3. Eventos, filmes, votos, presenças, capítulos e aniversários são feitos pelo próprio site e ficam salvos no Supabase.
+
+### Não vou indicar
+No sorteio, cada uma pode tocar em "não vou indicar livro/filme este mês". Ela sai da lista de "faltam indicar" e aparece em "não vão indicar". Para isso funcionar, o banco precisa da atualização `supabase/atualizacao-nao-indicar.sql`.

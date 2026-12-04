@@ -136,7 +136,7 @@
   }, true);
   // pisca-pisca em volta das fotos na tela "quem está aí?"
   const CORES_LUZ = [["#E0444E", "rgba(224,68,78,.6)"], ["#E2B13C", "rgba(226,177,60,.65)"], ["#5FB58F", "rgba(95,181,143,.6)"], ["#F6EBDD", "rgba(246,235,221,.7)"]];
-  const POS_LUZ = (() => { const p = [], m = [12, 37, 63, 88]; m.forEach(v => p.push([v, -4])); m.forEach(v => p.push([104, v])); [...m].reverse().forEach(v => p.push([v, 104])); [...m].reverse().forEach(v => p.push([-4, v])); return p; })();
+  const POS_LUZ = (() => { const p = [], m = [14, 32, 50, 68, 86]; m.forEach(v => p.push([v, -1.5])); m.forEach(v => p.push([101.5, v])); [...m].reverse().forEach(v => p.push([v, 101.5])); [...m].reverse().forEach(v => p.push([-1.5, v])); return p; })();
   function luzesNosPerfis(raiz) {
     raiz.querySelectorAll(".perfil > .av").forEach(av => {
       const w = document.createElement("span"); w.className = "av-luzes";

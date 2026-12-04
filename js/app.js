@@ -733,7 +733,7 @@
     }
     return mesHoje();
   }
-  let sortMes = null, estDona = null, estDonaDe = null, estAberto = null;
+  let sortMes = null, estDona = null, estDonaDe = null, estAberto = null, estPag = 0, estBusca = "", rePrateleira = null, estTimer = null;
   const nomeMes = key => MESES[Number(key.split("-")[1]) - 1];
 
   // a lombada ganha a cor média da capa (quando o site da capa deixa ler a imagem)
@@ -828,30 +828,39 @@
     // lombadas: cada item vira uma lombada na prateleira; tocar puxa o item e mostra a capa
     const hashT = t => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
     const prateleira = (tipo) => {
-      const itens = dele.filter(x => x.tipo === tipo), ind = indDe(tipo), jaSorteou = sorts.some(x => x.tipo === tipo);
+      const semAcento = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const q = semAcento(estBusca).trim();
+      const todosDoTipo = dele.filter(x => x.tipo === tipo);
+      const itens = q ? todosDoTipo.filter(x => semAcento([x.titulo, x.titulo_original, x.autor].join(" ")).includes(q)) : todosDoTipo;
+      const ind = indDe(tipo), jaSorteou = sorts.some(x => x.tipo === tipo);
       const ehL = tipo === "livro", livroOuDvd = ehL ? "livros" : "DVDs";
+      if (q && !itens.length) return `
+        <div class="prateleira vazia" id="prateleira">
+          <div class="prat-itens"><p class="prat-vazia">nada com "${esc(estBusca)}" nesta estante</p></div>
+          <div class="tabua" aria-hidden="true"></div>
+        </div>`;
       if (!itens.length) return `
-        <div class="prateleira vazia">
+        <div class="prateleira vazia" id="prateleira">
           <div class="prat-itens"><p class="prat-vazia">${minha ? `sua prateleira de ${livroOuDvd} está vazia. Coloque o primeiro aqui embaixo ♡` : `nenhum ${ehL ? "livro" : "DVD"} aqui ainda`}</p></div>
           <div class="tabua" aria-hidden="true"></div>
         </div>`;
-      const lombadas = itens.map((x, k) => {
-        const h = hashT(x.titulo), [bg, fg] = CORES_SUG[h % CORES_SUG.length];
-        const alt = ehL ? 150 + (h % 56) : 196, larg = ehL ? 30 + ((h >> 3) % 18) : 30;
-        const indicado = ind === x.id;
-        // DVDs ficam de frente: o estojo com a capa (pôster do TMDB) virada para fora
-        if (!ehL) return `<button class="lombada l-estojo${indicado ? " indicado" : ""}${estAberto === x.id ? " aberta" : ""}" type="button" data-lombada="${x.id}" style="--bg:${bg};--fg:${fg}" aria-label="${esc(x.titulo)}" aria-expanded="${estAberto === x.id}">
-          <span class="e-faixa">dvd</span>
+      // capas enfileiradas, com paginação (livros e DVDs de frente)
+      const porPag = window.innerWidth < 560 ? 3 : 6, paginas = Math.ceil(itens.length / porPag);
+      estPag = Math.min(estPag, paginas - 1);
+      const daPagina = itens.slice(estPag * porPag, estPag * porPag + porPag);
+      const lombadas = daPagina.map(x => {
+        const h = hashT(x.titulo), [bg, fg] = CORES_SUG[h % CORES_SUG.length], indicado = ind === x.id;
+        return `<button class="lombada ${ehL ? "l-capa" : "l-estojo"}${indicado ? " indicado" : ""}${estAberto === x.id ? " aberta" : ""}" type="button" data-lombada="${x.id}" style="--bg:${bg};--fg:${fg}" aria-label="${esc(x.titulo)}" aria-expanded="${estAberto === x.id}">
+          ${ehL ? "" : `<span class="e-faixa">dvd</span>`}
           <span class="e-capa">${x.capa_url ? `<img src="${esc(x.capa_url)}" alt="" loading="lazy">` : `<span class="e-ph">${esc(x.titulo)}</span>`}</span>
           ${indicado ? `<span class="l-estrela" aria-hidden="true">★</span>` : ""}
         </button>`;
-        return `<button class="lombada ${ehL ? "l-livro" : "l-dvd"}${indicado ? " indicado" : ""}${estAberto === x.id ? " aberta" : ""}" type="button" data-lombada="${x.id}" style="--h:${alt}px;--w:${larg}px;--bg:${bg};--fg:${fg}" ${x.capa_url ? `data-cor="${esc(x.capa_url)}"` : ""} aria-label="${esc(x.titulo)}" aria-expanded="${estAberto === x.id}">
-          ${ehL ? "" : `<span class="l-faixa">dvd</span>`}
-          <span class="l-tit">${esc(x.titulo)}</span>
-          ${x.autor ? `<span class="l-aut">${esc(String(x.autor).split(",")[0])}</span>` : ""}
-          ${indicado ? `<span class="l-estrela" aria-hidden="true">★</span>` : ""}
-        </button>`;
       }).join("");
+      const pag = paginas > 1 ? `<div class="est-pag">
+          <button class="seta" type="button" data-est-pag="-1" aria-label="Página anterior"${estPag === 0 ? " disabled" : ""}>‹</button>
+          <span>${estPag + 1} de ${paginas}</span>
+          <button class="seta" type="button" data-est-pag="1" aria-label="Próxima página"${estPag >= paginas - 1 ? " disabled" : ""}>›</button>
+        </div>` : "";
       const fichas = itens.map((x, k) => {
         const fs = fans(x.id), euQuero = EU && fs.some(q => q.membro_id === EU.id), indicado = ind === x.id;
         return `
@@ -874,13 +883,15 @@
           </div>`;
       }).join("");
       return `
-        <div class="prateleira">
+        <div class="prateleira" id="prateleira">
           <div class="prat-itens">${lombadas}</div>
           <div class="tabua" aria-hidden="true"></div>
-          <p class="prat-dica">${ehL ? "toque numa lombada para puxar o livro" : "toque num DVD para ver mais"}</p>
+          ${pag}
+          <p class="prat-dica">toque ${ehL ? "num livro" : "num DVD"} para ver mais</p>
           ${fichas}
         </div>`;
     };
+    rePrateleira = () => prateleira(sugTipo);
     const ehLivro = sugTipo === "livro";
     const formAdd = minha ? `
       <div class="papel sug-busca">
@@ -918,6 +929,7 @@
               <i class="switch-bola" aria-hidden="true"></i>
             </div>
           </div>
+          <label class="est-busca"><span aria-hidden="true">🔍</span><input id="busca-estante" type="search" autocomplete="off" placeholder="procurar ${ehLivro ? "livro" : "filme"} nesta estante" value="${esc(estBusca)}" aria-label="Procurar nesta estante"></label>
           ${prateleira(sugTipo)}
         </div>
         ${formAdd}
@@ -1166,7 +1178,8 @@
       app.querySelectorAll(".lombada").forEach(l => { const on = abrir && Number(l.dataset.lombada) === id; l.classList.toggle("aberta", on); l.setAttribute("aria-expanded", on); });
       return;
     }
-    if (t.dataset.dona) { estDona = t.dataset.dona; sugEscolha = null; sugManual = false; estAberto = null; return mostrar(); }
+    if (t.dataset.dona) { estDona = t.dataset.dona; sugEscolha = null; sugManual = false; estAberto = null; estPag = 0; estBusca = ""; return mostrar(); }
+    if (t.dataset.estPag) { estPag = Math.max(0, estPag + Number(t.dataset.estPag)); estAberto = null; return mostrar(); }
     if (t.dataset.mesSorteio) {
       const [a, m] = sortMes.split("-").map(Number), n = new Date(a, m - 1 + Number(t.dataset.mesSorteio), 1);
       sortMes = chaveMes(n.getFullYear(), n.getMonth() + 1); return mostrar();
@@ -1215,7 +1228,7 @@
     }
   });
   app.addEventListener("change", e => {
-    if (e.target.name === "sug-tipo") { sugTipo = e.target.value; sugResultados = []; sugEscolha = null; sugManual = false; estAberto = null; return mostrar(); }
+    if (e.target.name === "sug-tipo") { sugTipo = e.target.value; sugResultados = []; sugEscolha = null; sugManual = false; estAberto = null; estPag = 0; estBusca = ""; return mostrar(); }
     if (e.target.id !== "pais-sel") return;
     const v = e.target.value, chip = $("#fora-chip"), outro = $("#pais-outro");
     outro.hidden = v !== "outro"; outro.required = v === "outro";
@@ -1225,6 +1238,10 @@
   });
   app.addEventListener("input", e => {
     if (e.target.id === "cap-range") $("#cap-out").textContent = e.target.value;
+    if (e.target.id === "busca-estante") {
+      clearTimeout(estTimer); const v = e.target.value;
+      estTimer = setTimeout(() => { estBusca = v; estPag = 0; estAberto = null; const p = $("#prateleira"); if (p && rePrateleira) { p.outerHTML = rePrateleira(); pintarLombadas(); } }, 200);
+    }
     if (e.target.id === "busca-sug") { clearTimeout(sugTimer); const q = e.target.value; sugTimer = setTimeout(() => buscarSug(q), 350); }
   });
 

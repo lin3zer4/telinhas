@@ -92,7 +92,7 @@ Enquanto isso não estiver pronto, dá para sugerir filmes em "não achou? preen
 
 - No menu, toque em **estantes**. Cada uma tem a própria estante, com uma prateleira de **livros** e outra de **DVDs** (filmes).
 - **Colocar na estante:** na sua estante, escolha livro ou filme e comece a digitar ("jogos"). Aparecem as opções com capa, ano e autora ou direção. Toque no **+**, escreva (se quiser) por que você gosta dele, e toque em **Colocar na estante**. Não achou? Toque em "preencher à mão".
-- **Livros ou filmes:** o botão no canto da estante troca entre a prateleira de livros e a de DVDs. Os livros aparecem como lombadas (a cor vem da capa) e os DVDs ficam de frente, com a capa no estojo. Toque num item para ver a capa grande, a sinopse e os botões.
+- **Livros ou filmes:** o botão no canto da estante troca entre a prateleira de livros e a de DVDs. Os livros e os DVDs ficam enfileirados de capa (os DVDs dentro do estojo), com setinhas de página quando passam de 6 (3 no celular). A lupa procura pelo título ou autora naquela estante. Toque num item para ver a capa grande, a sinopse e os botões.
 - **Olhar a estante das amigas:** toque no nome dela. Gostou de algo? Toque no coração.
 - **Indicar para o sorteio:** na sua estante, toque em **☆ indicar** embaixo de 1 livro e de 1 filme. Essa é a sua indicação para o mês que aparece no topo (dá para trocar até o sorteio acontecer).
 - **Sortear:** no topo da página ficam as indicações do mês e quem ainda falta indicar. Quando todas tiverem indicado, qualquer uma toca em **🎲 sortear**. O resultado fica salvo e todas veem. Quem sorteou pode desfazer, se precisar.

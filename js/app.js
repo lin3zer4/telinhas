@@ -604,8 +604,33 @@
         <span class="ti">${esc(L.titulo)}</span></div><span class="flag">capa ilustrativa</span>`;
     // meta da semana: 5 capítulos a cada 7 dias desde o início
     const metaCap = hoje < ini ? 0 : Math.min(L.capitulos, Math.ceil(((hoje - ini) / DIA + 1) / 7) * Math.ceil(L.capitulos / 4));
-    const trilho = cap => `<div class="trilho" style="--n:${L.capitulos}">${Array.from({ length: L.capitulos }, (_, i) => `<i class="${i < cap ? "lido" : ""}${i === metaCap - 1 ? " meta" : ""}"></i>`).join("")}</div>`;
     const meu = EU ? (leit.find(l => l.membro_id === EU.id) || { capitulo: 0 }).capitulo : 0;
+    // pista: uma linha só com o livro de ponta a ponta e a foto de cada uma no capítulo onde está
+    const pistaHTML = () => {
+      const N = L.capitulos || 1;
+      const ps = leitoras.map(m => ({ m, c: Math.min(N, (leit.find(l => l.membro_id === m.id) || { capitulo: 0 }).capitulo || 0) }));
+      const andando = ps.filter(p => p.c > 0).sort((a, b) => a.c - b.c);
+      // fotos perto demais umas das outras sobem um andar (no celular a pista é estreita)
+      const vao = N * 0.1, andares = [];
+      const pinos = andando.map(p => {
+        let k = andares.findIndex(ult => p.c - ult >= vao);
+        if (k < 0) k = andares.length;
+        andares[k] = p.c;
+        const eu = EU && p.m.id === EU.id;
+        return `<span class="pino${eu ? " eu" : ""}" style="--x:${(p.c / N * 100).toFixed(2)}%;--k:${k}" title="${esc(p.m.nome)}: capítulo ${p.c}">${avatar(p.m.nome, "pino-av", p.m.icone)}</span>`;
+      }).join("");
+      const altura = Math.max(0, andares.length - 1);
+      const lista = [...ps].sort((a, b) => b.c - a.c || a.m.nome.localeCompare(b.m.nome, "pt-BR"));
+      return `
+        <div class="pista" style="--alt:${altura}" role="img" aria-label="${esc(lista.map(p => `${p.m.nome}: ${p.c ? "capítulo " + p.c : "não começou"}`).join("; "))}">
+          <div class="pista-linha" style="--n:${N}">
+            <i class="pista-meta" style="--x:${(metaCap / N * 100).toFixed(2)}%" ${metaCap ? "" : "hidden"}><b>meta</b></i>
+          </div>
+          ${pinos}
+        </div>
+        <div class="pista-escala"><span>início</span><span>cap. ${N}</span></div>
+        <ul class="pista-lista">${lista.map(p => `<li class="${p.c ? "" : "zero"}${EU && p.m.id === EU.id ? " eu" : ""}">${avatar(p.m.nome, "mini", p.m.icone)}<span>${esc(p.m.nome.toLowerCase())}</span><b>${p.c ? p.c : "–"}</b></li>`).join("")}</ul>`;
+    };
     return `
       ${cab("Livros", "o livro do mês")}
       <section class="bloco colado">${navLivro(va, vm, true)}
@@ -624,7 +649,7 @@
       ${chaveAtual < CHECKIN_DESDE ? "" : `<section class="bloco">${rot("check-in", "Quem vai ler", "Todo mês cada uma diz se vai participar da leitura. Dá para mudar quando quiser.")}${checkinHTML(chaveAtual, L.titulo, cks, membros)}</section>`}
       <section class="bloco">${rot("marcadores", "Onde cada um está", metaCap ? `A meta de hoje é chegar no capítulo ${metaCap}.` : "Quando a leitura começar, marque aqui o seu capítulo.")}
         <div class="papel marcadores">
-          ${leitoras.map(m => { const c = (leit.find(l => l.membro_id === m.id) || { capitulo: 0 }).capitulo; return `<div class="leitora"><span class="nm">${esc(m.nome)}</span>${trilho(c)}<span class="cap">${c ? "cap. " + c : "–"}</span></div>`; }).join("")}
+          ${pistaHTML()}
           <form class="meu-cap" id="form-cap">
             <label for="cap-range"><b>${EU ? "Estou no capítulo" : "Entre para marcar seu capítulo"}</b></label>
             <input id="cap-range" type="range" min="0" max="${L.capitulos}" value="${meu}" ${EU ? "" : "disabled"}>

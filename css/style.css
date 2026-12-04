@@ -1034,3 +1034,15 @@ img.gorro{top:.07em;left:-.1em;width:.58em}
 /* natal: tela de escolher perfil com o xadrez e a neve por cima */
 .tema-natal .perfis{background-image:linear-gradient(rgba(38,12,8,.42),rgba(38,12,8,.42)),var(--fundo-tema,none),var(--grao);background-size:cover,1100px auto,240px;background-repeat:no-repeat,repeat,repeat}
 .tema-natal .neve{z-index:160}
+/* meia estrela: na exibição, metade da estrela pintada */
+.estrelas i.meia{position:relative}
+.estrelas i.meia span{position:absolute;left:0;top:0;bottom:0;width:50%;overflow:hidden;display:block}
+.estrelas i.meia span svg{width:200%;max-width:none;fill:var(--mostarda)}
+/* meia estrela: na escolha, cada estrela tem duas metades clicáveis */
+.escolher-estrelas{gap:0}
+.escolher-estrelas label{width:16px;height:32px;overflow:hidden;position:relative}
+.escolher-estrelas label svg{position:absolute;top:0;width:32px;height:32px;max-width:none}
+.escolher-estrelas label.e-esq svg{left:0}
+.escolher-estrelas label.e-dir svg{left:-16px}
+.escolher-estrelas label.e-dir{margin-right:4px}
+.escolher-estrelas label:hover svg{transform:none}

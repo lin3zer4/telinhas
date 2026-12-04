@@ -77,7 +77,7 @@ create table if not exists avaliacoes (
   tipo text not null check (tipo in ('livro','filme')),
   item text not null,               -- id do livro (ex.: 'redoma-de-vidro') ou id do filme
   membro_id uuid references membros on delete cascade,
-  estrelas int not null check (estrelas between 1 and 5),
+  estrelas numeric(2,1) not null check (estrelas between 0.5 and 5 and estrelas * 2 = floor(estrelas * 2)),
   texto text default '',
   spoiler boolean not null default false,
   publica boolean not null default true,   -- false = review secreta, só a autora vê

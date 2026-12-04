@@ -10,15 +10,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Serif+Display&family=Jost:wght@400;500;600&family=Permanent+Marker&family=Special+Elite&display=swap">
-<link rel="stylesheet" href="css/style.css?v=2026-12-04i">
+<link rel="stylesheet" href="css/style.css?v=2026-12-04j">
 </head>
 <body>
 <!--CONTEUDO-->
 <nav class="topo" aria-label="Menu">
-  <a class="pilula" href="#inicio">início</a>
-  <a class="pilula" href="#estantes">estantes</a>
-  <a class="pilula" href="#regras">regras</a>
-  <a class="pilula" href="#aniversarios">aniversários</a>
+  <div class="menu-wrap">
+    <button class="pilula menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="menu-lista"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>menu</span></button>
+    <div class="menu-lista" id="menu-lista" hidden>
+      <a href="#inicio">início</a>
+      <a href="#programacao">programação</a>
+      <a href="#filmes">filmes</a>
+      <a href="#livros">livros</a>
+      <a href="#estantes">estantes</a>
+      <a href="#regras">regras</a>
+      <a href="#aniversarios">aniversários</a>
+    </div>
+  </div>
   <button class="pilula conta" type="button" id="conta">entrar</button>
 </nav>
 
@@ -31,9 +39,9 @@
 <div class="perfis" id="perfis" role="dialog" aria-modal="true" aria-label="Escolher perfil" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=2026-12-04i"></script>
-<script src="js/data.js?v=2026-12-04i"></script>
-<script src="js/app.js?v=2026-12-04i"></script>
+<script src="js/config.js?v=2026-12-04j"></script>
+<script src="js/data.js?v=2026-12-04j"></script>
+<script src="js/app.js?v=2026-12-04j"></script>
 <!--/CONTEUDO-->
 </body>
 </html>

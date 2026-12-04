@@ -142,6 +142,7 @@
         </div>
         <div class="pastas">${pastas}</div>
         <p class="rodape">telinhas · clube de livro e filme · desde 2026</p>
+        <p class="creditos">dados de filmes: TMDB (este site usa a API do TMDB, sem aval do TMDB) · livros: Open Library</p>
       </div>`;
   }
 
@@ -801,7 +802,8 @@
     } catch (e) { clearInterval(giro); roleta.textContent = ""; btn.disabled = false; aviso(e.message); }
   }
 
-  async function estantes() {
+  async function estantes(modo) {
+    const soSorteio = modo === "sorteio";
     if (!sortMes) sortMes = mesSorteioPadrao();
     const [todas, quero, membros, inds, sorts] = await Promise.all([DB.sugestoes(), DB.quero(), DB.membros(), DB.indicacoes(sortMes), DB.sorteios(sortMes)]);
     const nome = id => (membros.find(m => m.id === id) || {}).nome || "";
@@ -931,12 +933,9 @@
         <div id="sug-resultados"></div>
         <div id="sug-escolha">${escolhaHTML()}</div>
         ${!sugEscolha && !sugManual ? `<button class="add-manual" type="button" data-sug-manual>${IC.lapis}não achou? escrever à mão</button>` : ""}
-        <p class="sug-fonte">${ehLivro ? "dados do Open Library" : "dados do TMDB (este site usa a API do TMDB, mas não tem aval nem certificação do TMDB)"}</p>
       </div>` : "";
     const ordem = [...membros].sort((a, b) => (EU && a.id === EU.id ? -1 : EU && b.id === EU.id ? 1 : 0));
-    return `
-      ${cab("Estantes", "o que tem na estante de cada uma?")}
-      <section class="bloco colado">
+    const sorteioHTML = `
         <div class="papel sorteio">
           <div class="mes-nav-livro sort-nav">
             <button class="seta" type="button" data-mes-sorteio="-1" aria-label="Mês anterior">‹</button>
@@ -945,9 +944,15 @@
           </div>
           <p class="sort-explica">Cada uma escolhe <b>1 livro</b> e <b>1 filme</b> da própria estante para concorrer. Quem não quiser participar toca em "não vou indicar". Quando todas tiverem respondido, alguém toca em sortear.</p>
           <div class="sort-cols">${coluna("livro")}${coluna("filme")}</div>
-        </div>
-      </section>
-      <section class="bloco">${rot("de cada uma", "Estantes", "Toque no nome para ver a estante de cada amiga. Gostou de algo? Marque com o coração.")}
+        </div>`;
+    if (soSorteio) return `
+      ${cab("Sorteio", "o livro e o filme do mês, na sorte")}
+      <section class="bloco colado">${sorteioHTML}
+        <a class="lnk-sug" href="#estantes">indicar pela minha estante →</a>
+      </section>`;
+    return `
+      ${cab("Estantes", "toque no nome para ver a estante de cada uma. gostou de algo? marque com o coração.")}
+      <section class="bloco colado">
         <div class="donas" role="tablist">${ordem.map(m => `<button class="dona${m.id === estDona ? " on" : ""}" type="button" data-dona="${esc(m.id)}" role="tab" aria-selected="${m.id === estDona}">${avatar(m.nome, "mini", m.icone)}<span>${EU && m.id === EU.id ? "minha" : esc(m.nome)}</span><small>${todas.filter(x => x.sugerido_por === m.id).length}</small></button>`).join("")}</div>
         <div class="estante">
           <div class="est-topo">
@@ -964,6 +969,7 @@
           ${prateleira(sugTipo)}
         </div>
         ${!EU ? `<p class="vazio-msg">Entre no seu perfil para montar a sua estante.</p>` : ""}
+        <a class="lnk-sug" href="#sorteio">ver o sorteio de ${mesNome} →</a>
       </section>`;
   }
 
@@ -1032,7 +1038,7 @@
   }
 
   // ---------- roteador ----------
-  const VIEWS = { inicio: capa, programacao, filmes, livros, estantes, sugestoes: estantes, regras, aniversarios };
+  const VIEWS = { inicio: capa, programacao, filmes, livros, estantes: () => estantes(), sugestoes: () => estantes(), sorteio: () => estantes("sorteio"), regras, aniversarios };
   async function mostrar() {
     const id = location.hash.slice(1);
     const view = VIEWS[id] ? id : "inicio";
@@ -1043,7 +1049,7 @@
     if (view !== "inicio") app.innerHTML = `<div class="pagina">${app.innerHTML}</div>`;
     pintarLombadas();
     document.querySelectorAll(".menu-lista a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + view ? "page" : "false"));
-    document.title = view === "inicio" ? "Telinhas" : "Telinhas · " + ({ programacao: "Programação", filmes: "Filmes", livros: "Livros", regras: "Regras", aniversarios: "Aniversários", estantes: "Estantes", sugestoes: "Estantes" })[view];
+    document.title = view === "inicio" ? "Telinhas" : "Telinhas · " + ({ programacao: "Programação", filmes: "Filmes", livros: "Livros", regras: "Regras", aniversarios: "Aniversários", estantes: "Estantes", sugestoes: "Estantes", sorteio: "Sorteio" })[view];
   }
   // ---------- menu do topo ----------
   const menuBtn = $("#menu-btn"), menuLista = $("#menu-lista");

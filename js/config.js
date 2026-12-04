@@ -50,7 +50,7 @@ window.TELINHAS = {
         livros: ["fotos/natal/selo-arvore-1963.png","fotos/natal/selo-arvore-8c.png"],
       },
     // dá para trocar também as imagens grandes da capa (tv, livros, pasta):
-    // imagens: { tv: "fotos/natal/tv.png" },
+    imagens: { tv: "fotos/natal/biscoitos.png", livros: "fotos/natal/presente-kraft.png" },
   },
 
   // --- Imagens da capa ----------------------------------------------

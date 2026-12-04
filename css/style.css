@@ -942,3 +942,6 @@ img.gorro{max-width:none}
 .tema-natal .topo .pilula{background:rgba(70,22,16,.78);backdrop-filter:blur(2px)}
 .tema-natal .topo .pilula[aria-current="page"]{background:#B3262F}
 img.gorro{top:-.2em;left:-.14em;width:.66em}
+img.gorro{transform:scaleX(-1) rotate(-14deg);left:-.2em}
+.tema-natal .tv{width:clamp(180px,22vw,290px);left:2%;transform:rotate(-4deg);filter:drop-shadow(3px 5px 4px rgba(0,0,0,.35))}
+.tema-natal .livros{width:clamp(160px,19vw,250px);right:3%;transform:rotate(4deg);filter:drop-shadow(3px 5px 4px rgba(0,0,0,.35))}

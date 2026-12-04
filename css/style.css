@@ -929,3 +929,4 @@ body.sem-rolar{overflow:hidden}
 .l-capa .e-capa{position:relative}
 .l-capa .e-capa img.fade{position:absolute;inset:0;opacity:0;transition:opacity .3s}
 .l-capa .e-capa img.fade.ok{opacity:1}
+.est-credito{margin:10px 2px 0;font-size:.62rem;letter-spacing:.03em;opacity:.6}

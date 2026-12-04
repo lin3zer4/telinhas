@@ -142,7 +142,6 @@
         </div>
         <div class="pastas">${pastas}</div>
         <p class="rodape">telinhas · clube de livro e filme · desde 2026</p>
-        <p class="creditos">dados de filmes: TMDB (este site usa a API do TMDB, sem aval do TMDB) · livros: Open Library</p>
       </div>`;
   }
 
@@ -967,6 +966,7 @@
           ${addPainel}
           <label class="est-busca">${IC.busca}<input id="busca-estante" type="search" autocomplete="off" placeholder="procurar ${ehLivro ? "livro" : "filme"} nesta estante" value="${esc(estBusca)}" aria-label="Procurar nesta estante"></label>
           ${prateleira(sugTipo)}
+          ${ehLivro ? "" : `<p class="sug-fonte est-credito">dados do TMDB · este site usa a API do TMDB, mas não tem aval nem certificação do TMDB</p>`}
         </div>
         ${!EU ? `<p class="vazio-msg">Entre no seu perfil para montar a sua estante.</p>` : ""}
         <a class="lnk-sug" href="#sorteio">ver o sorteio de ${mesNome} →</a>

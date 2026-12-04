@@ -290,8 +290,8 @@
             <p class="ds">${SEMANA[ini.getDay()]} · até ${porExtenso(fim)}</p>
             <p class="livro-tit"><b>${esc(L.titulo)}</b>, ${esc(L.autora)}</p>
             <p class="muted">${L.capitulos} capítulos, cerca de ${porSemana} por semana.</p>
-            <div class="quem">${cks.some(c => c.vai) ? cks.filter(c => c.vai).map(c => `<span class="vou">${esc(nomeDe(c.membro_id))}</span>`).join("") : `<span>ninguém fez check-in ainda</span>`}</div>
-            <a class="lnk-ck" href="#livros">fazer meu check-in →</a>
+            ${L.inicio.slice(0, 7) < CHECKIN_DESDE ? "" : `<div class="quem">${cks.some(c => c.vai) ? cks.filter(c => c.vai).map(c => `<span class="vou">${esc(nomeDe(c.membro_id))}</span>`).join("") : `<span>ninguém fez check-in ainda</span>`}</div>
+            <a class="lnk-ck" href="#livros">fazer meu check-in →</a>`}
           </div>
         </article>
         <article class="papel convite c-encontro">${encHTML}</article>
@@ -562,7 +562,7 @@
   async function outroLivro(chave, a, m) {
     const P = (C.proximosLivros || []).find(x => x.mes === chave);
     const [cks, membros] = await Promise.all([DB.checkins(chave), DB.membros()]);
-    const ck = `<section class="bloco">${rot("check-in", "Quem vai ler", "Já dá para avisar se você vai participar da leitura deste mês.")}${checkinHTML(chave, P && P.titulo, cks, membros)}</section>`;
+    const ck = chave < CHECKIN_DESDE ? "" : `<section class="bloco">${rot("check-in", "Quem vai ler", "Já dá para avisar se você vai participar da leitura deste mês.")}${checkinHTML(chave, P && P.titulo, cks, membros)}</section>`;
     if (!P || !P.titulo) return `
       ${cab("Livros", "o livro do mês")}
       <section class="bloco colado">${navLivro(a, m)}
@@ -621,7 +621,7 @@
           </div>
         </div>
       </section>
-      <section class="bloco">${rot("check-in", "Quem vai ler", "Todo mês cada uma diz se vai participar da leitura. Dá para mudar quando quiser.")}${checkinHTML(chaveAtual, L.titulo, cks, membros)}</section>
+      ${chaveAtual < CHECKIN_DESDE ? "" : `<section class="bloco">${rot("check-in", "Quem vai ler", "Todo mês cada uma diz se vai participar da leitura. Dá para mudar quando quiser.")}${checkinHTML(chaveAtual, L.titulo, cks, membros)}</section>`}
       <section class="bloco">${rot("marcadores", "Onde cada um está", metaCap ? `A meta de hoje é chegar no capítulo ${metaCap}.` : "Quando a leitura começar, marque aqui o seu capítulo.")}
         <div class="papel marcadores">
           ${leitoras.map(m => { const c = (leit.find(l => l.membro_id === m.id) || { capitulo: 0 }).capitulo; return `<div class="leitora"><span class="nm">${esc(m.nome)}</span>${trilho(c)}<span class="cap">${c ? "cap. " + c : "–"}</span></div>`; }).join("")}
@@ -660,6 +660,7 @@
   };
 
   // ---------- check-in do livro do mês ----------
+  const CHECKIN_DESDE = "2026-12"; // meses antes deste não mostram "quem vai ler"
   // Cada uma diz se vai participar da leitura daquele mês. Todo mundo vê.
   function checkinHTML(mes, titulo, lista, membros) {
     const [a, m] = mes.split("-").map(Number);
@@ -1066,9 +1067,17 @@
     catch (e) { app.innerHTML = `<div class="pagina">${cab("Ops", "")}<p class="vazio-msg">Não consegui carregar os dados: ${esc(e.message)}</p></div>`; }
     if (view !== "inicio") app.innerHTML = `<div class="pagina">${app.innerHTML}</div>`;
     pintarLombadas();
-    document.querySelectorAll(".topo .pilula[href]").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + view ? "page" : "false"));
+    document.querySelectorAll(".menu-lista a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + view ? "page" : "false"));
     document.title = view === "inicio" ? "Telinhas" : "Telinhas · " + ({ programacao: "Programação", filmes: "Filmes", livros: "Livros", regras: "Regras", aniversarios: "Aniversários", estantes: "Estantes", sugestoes: "Estantes" })[view];
   }
+  // ---------- menu do topo ----------
+  const menuBtn = $("#menu-btn"), menuLista = $("#menu-lista");
+  const menu = abrir => { menuLista.hidden = !abrir; menuBtn.setAttribute("aria-expanded", abrir); };
+  menuBtn.addEventListener("click", e => { e.stopPropagation(); menu(menuLista.hidden); if (!menuLista.hidden) { const a = menuLista.querySelector('[aria-current="page"]') || menuLista.querySelector("a"); a.focus(); } });
+  menuLista.addEventListener("click", e => { if (e.target.closest("a")) menu(false); });
+  document.addEventListener("click", e => { if (!menuLista.hidden && !e.target.closest(".menu-wrap")) menu(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !menuLista.hidden) { menu(false); menuBtn.focus(); } });
+  window.addEventListener("hashchange", () => menu(false));
   window.addEventListener("hashchange", () => { mostrar().then(() => window.scrollTo(0, 0)); });
 
   // ---------- conta ----------

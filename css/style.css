@@ -978,3 +978,4 @@ img.gorro{transform:scaleX(-1) rotate(-14deg);left:-.2em}
 #prateleira{touch-action:pan-y}
 .dona .av img{pointer-events:none;-webkit-user-drag:none}
 .l-capa .e-ph{font-size:.82rem;overflow-wrap:anywhere;hyphens:auto}
+@media (max-width:560px){.tema-natal .tv{width:140px;top:56px;left:6px}.tema-natal .livros{width:118px;top:60px;right:8px}}

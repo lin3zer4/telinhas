@@ -271,7 +271,7 @@
       if (r.error && /duplicate|unique/i.test(r.error.message)) throw new Error("Esse já está na sua estante! ♡");
       ok(r);
       // capas do Open Library demoram: guarda uma cópia no Supabase (em segundo plano)
-      if (/^https:\/\/covers\.openlibrary\.org\//.test(s.capa_url || "")) sb.functions.invoke("copiar-capa", { body: { url: s.capa_url } }).catch(() => {});
+      if (/^https:\/\/covers\.openlibrary\.org\//.test(s.capa_url || "")) sb.functions.invoke("copiar-capa", { body: { url: s.capa_url, titulo: s.titulo_original || s.titulo, autor: s.autor } }).catch(() => {});
     },
     async apagarSugestao(id) {
       if (!sb) { mem.sugestoes = mem.sugestoes.filter(x => x.id !== id); mem.quero = mem.quero.filter(q => q.sugestao_id !== id); mem.indicacoes = mem.indicacoes.filter(q => q.sugestao_id !== id); return; }

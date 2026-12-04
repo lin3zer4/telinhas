@@ -1,0 +1,1194 @@
+// =====================================================================
+//  telinhas · app
+//  Monta as páginas (#inicio, #programacao, #filmes, #livros, #regras,
+//  #aniversarios) a partir do config.js e dos dados do Supabase.
+// =====================================================================
+
+(function () {
+  const C = window.TELINHAS, DB = window.DB;
+  const $ = (s, el = document) => el.querySelector(s);
+  const app = $("#app");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  const MES3 = MESES.map(m => m.slice(0, 3));
+  const SEMANA = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const DIA = 864e5;
+  const data = s => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d); };
+
+  let EU = null; // membro logado (ou o escolhido no modo demonstração)
+
+  // ---------- avisos ----------
+  let tt;
+  function aviso(msg) {
+    const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+    clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2600);
+  }
+  async function tenta(fn, ok) {
+    try { await fn(); if (ok) aviso(DB.demo ? ok + " (modo demonstração)" : ok); await mostrar(); }
+    catch (e) { aviso(e.message || "Não deu certo. Tente de novo."); }
+  }
+
+  // ---------- desenhos ----------
+  const SVG = {
+    cal: `<svg viewBox="0 0 40 36"><rect x="3" y="5" width="34" height="28" rx="2" fill="none" stroke="#F7EBDD" stroke-width="2.4"/><path d="M3 12h34M14 12v21M26 12v21M3 22h34" stroke="#F7EBDD" stroke-width="1.6"/><circle cx="31.5" cy="27.5" r="3" fill="#E9A93B"/></svg>`,
+    xicara: `<svg viewBox="0 0 40 36"><path d="M7 12h22v9a9 9 0 0 1-9 9h-4a9 9 0 0 1-9-9z" fill="#F7EBDD"/><path d="M29 15h3a4 4 0 0 1 0 8h-3" fill="none" stroke="#F7EBDD" stroke-width="2.4"/><path d="M14 4c-2 3 2 4 0 7M20 3c-2 3 2 4 0 7" stroke="#F7EBDD" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`,
+    coracao: `<svg viewBox="0 0 40 36"><path d="M20 32C9 24 4 18 4.5 11.5 5 7 8.5 4 12.5 4.3c3.2.3 5.6 2.4 7.5 5.4 1.9-3 4.4-5.1 7.6-5.4 4.1-.3 7.8 2.9 8 7.4.4 6.3-5 12.3-15.6 20.3z" fill="#F7EBDD"/></svg>`,
+    ingresso: `<svg viewBox="0 0 40 36"><path d="M4 9h32v6a3 3 0 0 0 0 6v6H4v-6a3 3 0 0 0 0-6z" fill="#F7EBDD"/><path d="M26 10v16" stroke="#C8323C" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M9 16h12M9 20h9" stroke="#C8323C" stroke-width="2"/></svg>`,
+    tv: `<svg viewBox="0 0 40 36"><path d="M15 9 10 3M25 9l5-6" stroke="#1F4E5F" stroke-width="2.2" stroke-linecap="round"/><rect x="4" y="9" width="32" height="23" rx="5" fill="#C8323C"/><rect x="8" y="13" width="20" height="15" rx="3" fill="#F6EBD9"/><circle cx="32" cy="16" r="1.8" fill="#F6EBD9"/><circle cx="32" cy="22" r="1.8" fill="#F6EBD9"/></svg>`,
+    pipoca: `<svg viewBox="0 0 40 36"><circle cx="13" cy="10" r="5" fill="#F7EBDD"/><circle cx="20" cy="7" r="5.5" fill="#F7EBDD"/><circle cx="27" cy="10" r="5" fill="#F7EBDD"/><path d="M8 12h24l-3 21H11z" fill="#F7EBDD"/><path d="M15 12l1 21M20 12v21M25 12l-1 21" stroke="#C8323C" stroke-width="2.6"/></svg>`,
+    rolo: `<svg viewBox="0 0 40 36"><rect x="4" y="6" width="32" height="24" rx="2" fill="#F7EBDD"/><g fill="#2a2622"><rect x="7" y="8" width="3" height="3"/><rect x="13" y="8" width="3" height="3"/><rect x="19" y="8" width="3" height="3"/><rect x="25" y="8" width="3" height="3"/><rect x="31" y="8" width="3" height="3"/><rect x="7" y="25" width="3" height="3"/><rect x="13" y="25" width="3" height="3"/><rect x="19" y="25" width="3" height="3"/><rect x="25" y="25" width="3" height="3"/><rect x="31" y="25" width="3" height="3"/><rect x="7" y="13" width="12" height="10"/><rect x="21" y="13" width="12" height="10"/></g></svg>`,
+    claquete: `<svg viewBox="0 0 40 36"><rect x="5" y="15" width="30" height="17" rx="1.5" fill="#F7EBDD"/><path d="M5 9l29-6 1.4 6.5-29 6z" fill="#F7EBDD"/><path d="M11 7.8l3.5 5.6M18 6.3l3.5 5.6M25 4.8l3.5 5.6" stroke="#8F9258" stroke-width="2.4"/></svg>`,
+    redoma: `<svg viewBox="0 0 200 200"><ellipse cx="100" cy="182" rx="78" ry="9" fill="#E9A93B"/><path d="M38 178 V102 A62 62 0 0 1 162 102 V178" fill="rgba(246,235,217,.12)" stroke="#F6EBD9" stroke-width="8"/><circle cx="100" cy="34" r="10" fill="none" stroke="#F6EBD9" stroke-width="8"/><path d="M100 176 V132" stroke="#B9BC7E" stroke-width="7" stroke-linecap="round"/><circle cx="100" cy="122" r="15" fill="#C8323C"/></svg>`,
+    livro: `<svg viewBox="0 0 40 36"><path d="M20 30 Q12 26 4 28 V8 Q12 6 20 11 Z" fill="#F7EBDD"/><path d="M20 30 Q28 26 36 28 V8 Q28 6 20 11 Z" fill="#FBE3EC"/><path d="M8 13q5-1 9 1M8 18q5-1 9 1M23 14q5-2 9-1M23 19q5-2 9-1" stroke="#E07BA8" stroke-width="1.3" fill="none"/></svg>`,
+    figo: `<svg viewBox="0 0 40 36"><path d="M21 7c6 1 10 7 10 14a11 11 0 0 1-22 0c0-7 5-13 12-14z" fill="#F7EBDD"/><path d="M20 7c-1-3 1-5 4-5" stroke="#F7EBDD" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M24 4c4-2 8 0 9 3-4 1-7 0-9-3z" fill="#E9CF9E"/></svg>`,
+    estrela: `<svg viewBox="0 0 60 60" aria-hidden="true"><g stroke="#FBF4EA" stroke-width="6" stroke-linecap="round"><path d="M30 6 L31 54"/><path d="M8 18 L52 41"/><path d="M9 43 L51 17"/><path d="M5 30 L55 29"/></g></svg>`,
+    voto: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5.5 15.5 2.5 12 2.8 8.2 3 5.6 5.2 3.8 7.6 4c1.9.2 3.3 1.4 4.4 3.2 1.1-1.8 2.6-3 4.5-3.2 2.4-.2 4.6 1.7 4.7 4.3.2 3.7-3 7.2-9.2 12.2z" fill="currentColor"/></svg>`,
+    bolo: `<svg class="bolo" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="20" width="26" height="14" rx="3" fill="#E07BA8"/><path d="M7 25q4 3 6.5 0t6.5 0 6.5 0 6.5 0" stroke="#FBF6EC" stroke-width="2.2" fill="none"/><rect x="18.5" y="11" width="3" height="9" rx="1.5" fill="#1F4E5F"/><path d="M20 4c2 3 2 5 0 6-2-1-2-3 0-6z" fill="#E9A93B"/></svg>`,
+  };
+  const CAL_ARTES = {
+    livro: `<svg viewBox="0 0 100 80" aria-hidden="true"><path d="M50 70 Q30 60 8 64 V18 Q30 12 50 24 Z" fill="rgba(251,244,234,.35)"/><path d="M50 70 Q70 60 92 64 V18 Q70 12 50 24 Z" fill="rgba(251,244,234,.55)"/></svg>`,
+    conversa: `<svg viewBox="0 0 100 80" aria-hidden="true"><path d="M8 14 h50 a8 8 0 0 1 8 8 v20 a8 8 0 0 1 -8 8 h-30 l-12 10 v-10 h-8 a8 8 0 0 1 -8 -8 v-20 a8 8 0 0 1 8 -8z" fill="rgba(31,78,95,.45)"/><path d="M44 34 h40 a8 8 0 0 1 8 8 v16 a8 8 0 0 1 -8 8 h-4 v10 l-12 -10 h-24 a8 8 0 0 1 -8 -8 v-16 a8 8 0 0 1 8 -8z" fill="rgba(200,50,60,.55)"/></svg>`,
+  };
+  // ilustrações dos convites (programação)
+  const ICONES = {
+    livro: `<svg viewBox="0 0 100 84" aria-hidden="true">
+      <path d="M6 70 C22 65 40 66 50 74 C60 66 78 65 94 70 V75 C78 70 60 71 50 79 C40 71 22 70 6 75 Z" fill="rgba(0,0,0,.22)"/>
+      <path d="M50 20 C39 11 22 10 8 14 V69 C22 65 39 66 50 74 Z" fill="#FBF6EC"/>
+      <path d="M50 20 C61 11 78 10 92 14 V69 C78 65 61 66 50 74 Z" fill="#EFE2CB"/>
+      <g fill="none" stroke="#1F4E5F" stroke-width="2" stroke-linecap="round" opacity=".35">
+        <path d="M16 27 C25 24 35 24 43 28"/><path d="M16 36 C25 33 35 33 43 37"/><path d="M16 45 C25 42 35 42 43 46"/><path d="M16 54 C25 51 33 51 39 54"/>
+        <path d="M57 28 C65 24 75 24 84 27"/><path d="M57 37 C65 33 75 33 84 36"/><path d="M57 46 C65 42 75 42 84 45"/>
+      </g>
+      <path d="M50 20 V74" stroke="#1F4E5F" stroke-width="1.6" opacity=".45"/>
+      <path d="M72 11 V44 L77 39 L82 44 V12" fill="#C8323C"/>
+    </svg>`,
+    filme: `<svg viewBox="0 0 100 84" aria-hidden="true">
+      <rect x="14" y="38" width="72" height="38" rx="3" fill="#FBF6EC"/>
+      <rect x="14" y="38" width="72" height="10" fill="#2A211C"/>
+      <g fill="#FBF6EC"><path d="M22 38h9l-6 10h-9z"/><path d="M40 38h9l-6 10h-9z"/><path d="M58 38h9l-6 10h-9z"/><path d="M76 38h10v1l-5 9h-11z"/></g>
+      <g transform="rotate(-14 14 34)"><rect x="14" y="24" width="72" height="10" rx="1.5" fill="#2A211C"/><g fill="#FBF6EC"><path d="M22 24h9l-6 10h-9z"/><path d="M40 24h9l-6 10h-9z"/><path d="M58 24h9l-6 10h-9z"/><path d="M76 24h9l-6 10h-9z"/></g></g>
+      <circle cx="15" cy="36" r="3" fill="#E9A93B"/>
+      <g stroke="#2A211C" stroke-width="2" stroke-linecap="round" opacity=".3"><path d="M22 58h22"/><path d="M52 58h26"/><path d="M22 67h34"/></g>
+    </svg>`,
+  };
+  const CORACAO = `<svg class="doodle heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5.5 15.5 2.5 12 2.8 8.2 3 5.6 5.2 3.8 7.6 4c1.9.2 3.3 1.4 4.4 3.2 1.1-1.8 2.6-3 4.5-3.2 2.4-.2 4.6 1.7 4.7 4.3.2 3.7-3 7.2-9.2 12.2z" fill="none" stroke="#E07BA8" stroke-width="2" stroke-linecap="round"/></svg>`;
+  const ANEL = `<svg class="doodle ring" viewBox="0 0 48 30" aria-hidden="true"><path d="M6 17 C4 8 20 3 33 5 C44 7 46 16 38 22 C30 28 12 28 6 21 C3 17 7 12 13 10" fill="none" stroke="#3557A8" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+
+  // ---------- capa ----------
+  const PASTAS = [
+    { id: "programacao", nome: "Programação", aba: "agenda", fita: 0, selos: [
+      { bg: "#1F4E5F", art: "cal", t: "novembro", v: "28" }, { bg: "#C8323C", art: "ingresso", t: "admit one", v: "1" },
+      { bg: "#E9A93B", art: "xicara", t: "encontro", v: "café" }, { bg: "#E07BA8", art: "coracao", t: "meta", v: "5" } ] },
+    { id: "filmes", nome: "Filmes", aba: "filmes", fita: 1, selos: [
+      { bg: "#E9A93B", art: "tv", t: "sessão", v: "20¢" }, { bg: "#C8323C", art: "pipoca", t: "pipoca", v: "2" },
+      { bg: "#2a2622", art: "rolo", t: "35 mm", v: "dez" }, { bg: "#8F9258", art: "claquete", t: "ação", v: "1" } ] },
+    { id: "livros", nome: "Livros", aba: "livros", fita: 2, selos: [
+      { bg: "#1F4E5F", art: "redoma", t: "plath", v: "1963" }, { bg: "#E07BA8", art: "livro", t: "cap. 1", v: "20" },
+      { bg: "#8F9258", art: "figo", t: "figueira", v: "nov" }, { bg: "#C8323C", art: "coracao", t: "lido", v: "♡" } ] },
+  ];
+  const SLOTS = [
+    { l: 4, t: 6, w: 44, h: 30, r: -6 }, { l: 53, t: 4, w: 36, h: 31, r: 7 },
+    { l: 8, t: 45, w: 40, h: 33, r: -4 }, { l: 55, t: 52, w: 32, h: 29, r: 9 },
+  ];
+  // posições dos adesivos PNG, conforme quantos a pasta tem (até 5)
+  const COLAGEM = {
+    1: [{ l: 10, t: 14, w: 70, h: 60, r: -4 }],
+    2: [{ l: 2, t: 6, w: 54, h: 42, r: -7 }, { l: 30, t: 44, w: 58, h: 46, r: 5 }],
+    3: [{ l: 0, t: 4, w: 50, h: 38, r: -8 }, { l: 44, t: 14, w: 48, h: 26, r: 7 }, { l: 12, t: 42, w: 64, h: 50, r: -3 }],
+    4: [{ l: 0, t: 4, w: 48, h: 34, r: -7 }, { l: 46, t: 8, w: 44, h: 30, r: 6 }, { l: 4, t: 44, w: 44, h: 40, r: 4 }, { l: 44, t: 50, w: 46, h: 38, r: -5 }],
+    5: [{ l: 0, t: 3, w: 46, h: 29, r: -7 }, { l: 50, t: 1, w: 42, h: 27, r: 6 }, { l: 26, t: 32, w: 44, h: 29, r: 3 }, { l: 0, t: 62, w: 44, h: 30, r: -4 }, { l: 50, t: 60, w: 42, h: 31, r: 8 }],
+  };
+
+  function selosHTML(p) {
+    const pngs = C.selos[p.id] || [];
+    const pos = s => `left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%;--r:rotate(${s.r}deg)`;
+    if (pngs.length) {
+      // cada adesivo pode ser só o arquivo (posição automática, até 5) ou { src, l, t, w, r } com posição própria
+      const lay = COLAGEM[Math.min(pngs.length, 5)];
+      return pngs.map((x, i) => {
+        const st = typeof x === "string" ? (lay[i] ? pos(lay[i]) : "") : `left:${x.l}%;top:${x.t}%;width:${x.w}%;--r:rotate(${x.r || 0}deg)`;
+        return st ? `<img class="png" style="${st};z-index:${i + 1}" src="${esc(typeof x === "string" ? x : x.src)}" alt="">` : "";
+      }).join("");
+    }
+    let h = SLOTS.map((s, i) => {
+      const x = p.selos[i];
+      return `<div class="selo" style="${pos(s)}"><span class="perf"></span><span class="arte" style="background:${x.bg}"><span class="t">${x.t}</span>${SVG[x.art]}<span class="v">${x.v}</span></span></div>`;
+    }).join("");
+    if (!pngs.length) { const f = SLOTS[p.fita]; h += `<span class="fita" style="left:${f.l + f.w / 2 - 11}%;top:${f.t - 3}%;--r:rotate(${f.r - 4}deg)"></span>`; }
+    return h;
+  }
+
+  function capa() {
+    const I = C.imagens;
+    const pastas = PASTAS.map(p => `
+      <a class="pasta" href="#${p.id}">
+        <div class="corpo${I.pasta ? "" : " desenhada"}">
+          ${I.pasta ? `<img src="${esc(I.pasta)}" alt="">` : ""}
+          <div class="selos">${selosHTML(p)}</div>
+          <span class="etiqueta">${p.aba}</span>
+        </div>
+        <h2>${p.nome}</h2>
+      </a>`).join("");
+    return `
+      <div class="casa">
+        <div class="tv" aria-hidden="true"><img src="${esc(I.tv)}" alt=""></div>
+        <div class="livros" aria-hidden="true">
+          <img src="${esc(I.livros)}" alt="">
+        </div>
+        <div class="marca">
+          <h1 class="nome">telinhas</h1>
+          <p class="lema">telas e linhas!</p>
+        </div>
+        <div class="pastas">${pastas}</div>
+        <p class="rodape">telinhas · clube de livro e filme · desde 2026</p>
+      </div>`;
+  }
+
+  // ---------- cabeçalho das páginas ----------
+  const cab = (t, s) => `<header class="cab"><h1>${t}</h1>${s ? `<p>${s}</p>` : ""}</header>`;
+  const volta = `<header class="cab so-volta"></header>`;
+  // "da andy" / "do carlinhos": o artigo vem de config.perfis.artigos (padrão "da")
+  const daDe = nome => `${((C.perfis && C.perfis.artigos) || {})[String(nome).toLowerCase()] || "da"} ${esc(nome)}`;
+  const rot = (eyebrow, titulo, texto) => `<div class="rot"><small>${eyebrow}</small><h2>${titulo}</h2>${texto ? `<p>${texto}</p>` : ""}</div>`;
+
+  // ---------- programação ----------
+  // ---------- calendário (dá para trocar de mês) ----------
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const curto = t => t.length > 16 ? t.slice(0, 15) + "…" : t;
+  let calVer = null, calEventos = [];
+
+  function marcasDoCalendario() {
+    const L = C.livro, M = {};
+    const add = (k, o) => { M[k] = Object.assign(M[k] || {}, o); };
+    for (let d = data(L.inicio); d <= data(L.fim); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) add(iso(d), { lendo: true });
+    add(L.inicio, { tipo: "inicio", nota: "início" });
+    Object.entries(L.metas || {}).forEach(([k, n]) => add(k, { meta: n }));
+    add(L.fim, { meta: `fim! cap. ${L.capitulos}` });
+    calEventos.forEach(e => {
+      if (e.tipo === "encontro") add(e.data, { tipo: "encontro", nota: "discussão" });
+      else if (e.tipo === "filme") add(e.data, { tipo: "filme", nota: "sessão" });
+      else add(e.data, { evento: curto(e.titulo) });
+    });
+    Object.entries(C.calendario.marcas || {}).forEach(([k, o]) => add(k, o));
+    return M;
+  }
+
+  function calMiolo() {
+    const { ano, mes } = calVer, M = marcasDoCalendario();
+    const primeiro = new Date(ano, mes, 1).getDay(), total = new Date(ano, mes + 1, 0).getDate();
+    const tem = new Set();
+    let h = ["DOM","SEG","TER","QUA","QUI","SEX","SÁB"].map(d => `<div class="dow">${d}</div>`).join("");
+    for (let i = 0; i < primeiro; i++) h += `<div class="d vazio"></div>`;
+    for (let d = 1; d <= total; d++) {
+      const dt = new Date(ano, mes, d), m = M[iso(dt)] || {}, ehHoje = +dt === +hoje;
+      ["tipo", "lendo", "meta", "evento"].forEach(k => m[k] && tem.add(k === "tipo" ? m.tipo : k));
+      if (ehHoje) tem.add("hoje");
+      const arte = m.tipo === "inicio" ? ICONES.livro : m.tipo === "encontro" ? CAL_ARTES.conversa : m.tipo === "filme" ? SVG.claquete : "";
+      const cls = ["d", m.tipo ? "duo t-" + m.tipo : "", m.lendo ? "lendo" : "", m.evento && !m.tipo ? "evento" : ""].join(" ");
+      const bg = m.tipo ? (m.foto ? `<div class="bg"><img src="${esc(m.foto)}" alt=""></div>` : `<span class="ic-mini">${arte}</span>`) : "";
+      const nota = m.nota || m.meta || m.evento || "";
+      h += `<div class="${cls}">${bg}${m.meta && !m.tipo ? CORACAO : ""}${ehHoje ? ANEL : ""}<span class="n">${d}</span>${nota ? `<span class="mini">${esc(nota)}</span>` : ""}</div>`;
+    }
+    for (let i = 0; i < (7 - (primeiro + total) % 7) % 7; i++) h += `<div class="d vazio"></div>`;
+    const LEG = [
+      ["inicio", `<i class="sw sw-inicio"></i>início da leitura`],
+      ["lendo", `<i class="sw sw-lendo"></i>dias de leitura`],
+      ["meta", `${CORACAO}meta da semana`],
+      ["encontro", `<i class="sw sw-encontro"></i>discussão`],
+      ["filme", `<i class="sw sw-filme"></i>sessão de filme`],
+      ["evento", `<i class="sw sw-evento"></i>eventinho`],
+      ["hoje", `${ANEL}hoje`],
+    ].filter(([k]) => tem.has(k));
+    const livroNoMes = [...tem].some(k => k === "lendo" || k === "inicio");
+    return `
+      <div class="mes">
+        <button class="seta" type="button" data-cal="-1" aria-label="Mês anterior">‹</button>
+        <div class="titulo-mes"><h3>${MESES[mes].toUpperCase()}</h3><span class="ano">${ano}</span></div>
+        <button class="seta" type="button" data-cal="1" aria-label="Próximo mês">›</button>
+        ${livroNoMes ? `<span class="lendo-tit">${esc(C.livro.titulo.toLowerCase())} ♡</span>` : ""}
+      </div>
+      <div class="cal">${h}</div>
+      ${LEG.length ? `<div class="legenda">${LEG.map(([, x]) => `<span>${x}</span>`).join("")}</div>` : `<p class="legenda vazia">nada marcado neste mês ainda.</p>`}`;
+  }
+
+  function calendario(eventos) {
+    calEventos = eventos;
+    if (!calVer) { const ini = data(C.livro.inicio), base = hoje < ini ? ini : hoje; calVer = { ano: base.getFullYear(), mes: base.getMonth() }; }
+    return `<div class="papel calpapel" id="cal">${calMiolo()}</div>`;
+  }
+
+  // ---------- os dois grandes momentos: início da leitura e encontro ----------
+  const porExtenso = d => `${d.getDate()} de ${MESES[d.getMonth()]}`;
+  const faltaTxt = d => { const n = Math.round((d - hoje) / DIA); return n > 1 ? `faltam ${n} dias` : n === 1 ? "é amanhã!" : n === 0 ? "é hoje!" : ""; };
+  function encontroDoLivro(eventos) { return eventos.find(e => e.tipo === "encontro" && data(e.data) >= data(C.livro.inicio)); }
+
+  function destaques(eventos, presencas, membros, filmesMes = [], cks = []) {
+    const L = C.livro, ini = data(L.inicio), fim = data(L.fim), enc = encontroDoLivro(eventos);
+    const nomeDe = id => (membros.find(m => m.id === id) || {}).nome || "";
+    let estado = faltaTxt(ini);
+    if (!estado) estado = hoje <= fim ? `dia ${Math.round((hoje - ini) / DIA) + 1} de ${Math.round((fim - ini) / DIA) + 1}` : "leitura encerrada";
+    const porSemana = Math.ceil(L.capitulos / Math.max(1, Math.round((fim - ini) / DIA / 7)));
+    let encHTML;
+    if (enc) {
+      const d = data(enc.data), ps = presencas.filter(p => p.evento_id === enc.id), meu = EU && ps.find(p => p.membro_id === EU.id);
+      const nome = id => (membros.find(m => m.id === id) || {}).nome || "alguém";
+      const ROT = { vou: "vou", talvez: "talvez", nao: "não vou" };
+      encHTML = `
+        <div class="arte">${CAL_ARTES.conversa}<span class="dd">${d.getDate()}</span><span class="mm">${MES3[d.getMonth()]}</span></div>
+        <div class="txt">
+          <div class="topo-convite"><span class="tags"><span class="tag discussao">discussão</span></span>${faltaTxt(d) ? `<span class="selinho">${faltaTxt(d)}</span>` : ""}</div>
+          <small>encontro do clube</small>
+          <h3>${porExtenso(d)}</h3>
+          <p class="ds">${SEMANA[d.getDay()]}${enc.local ? ` · ${esc(enc.local)}` : ""}</p>
+          <p class="pauta-tit">na pauta</p>
+          <ul class="pauta">
+            <li><span class="ic">${ICONES.livro}</span><span><b>${esc(L.titulo)}</b><em>${esc(L.autora)}</em></span></li>
+            ${filmesMes.map(f => `<li><span class="ic">${ICONES.filme}</span><span><b>${esc(f.titulo)}</b><em>${f.criado_por && nomeDe(f.criado_por) ? "a escolha " + daDe(nomeDe(f.criado_por)) : "filme do mês"}</em></span></li>`).join("")}
+          </ul>
+          ${enc.descricao ? `<p class="obs">${esc(enc.descricao)}</p>` : ""}
+          <div class="quem">${ps.length ? ps.map(p => `<span class="${p.status}">${esc(nome(p.membro_id))}</span>`).join("") : `<span>ninguém confirmou ainda</span>`}</div>
+          ${d < hoje ? "" : `<div class="rsvp" role="group" aria-label="Sua presença">${["vou","talvez","nao"].map(s => `<button class="btn mini" type="button" data-rsvp="${enc.id}" data-status="${s}" aria-pressed="${!!meu && meu.status === s}">${ROT[s]}</button>`).join("")}</div>`}
+        </div>
+`;
+    } else {
+      encHTML = `<div class="arte">${CAL_ARTES.conversa}</div><div class="txt"><small>encontro do clube</small><h3>data a definir</h3><p class="muted">Crie um evento do tipo "encontro" aqui embaixo.</p></div>`;
+    }
+    return `
+      <div class="destaques">
+        <article class="papel convite c-inicio">
+          <div class="arte">${ICONES.livro}<span class="dd">${ini.getDate()}</span><span class="mm">${MES3[ini.getMonth()]}</span></div>
+          <div class="txt">
+            <div class="topo-convite"><span class="tags"><span class="tag livro">livro</span></span><span class="selinho">${estado}</span></div>
+            <small>começa a leitura</small>
+            <h3>${porExtenso(ini)}</h3>
+            <p class="ds">${SEMANA[ini.getDay()]} · até ${porExtenso(fim)}</p>
+            <p class="livro-tit"><b>${esc(L.titulo)}</b>, ${esc(L.autora)}</p>
+            <p class="muted">${L.capitulos} capítulos, cerca de ${porSemana} por semana.</p>
+            <div class="quem">${cks.some(c => c.vai) ? cks.filter(c => c.vai).map(c => `<span class="vou">${esc(nomeDe(c.membro_id))}</span>`).join("") : `<span>ninguém fez check-in ainda</span>`}</div>
+            <a class="lnk-ck" href="#livros">fazer meu check-in →</a>
+          </div>
+        </article>
+        <article class="papel convite c-encontro">${encHTML}</article>
+        ${filmesMes.length ? `
+        <article class="papel convite c-filmes">
+          <div class="arte">${ICONES.filme}<span class="dd">${filmesMes.length}</span><span class="mm">filmes</span></div>
+          <div class="txt">
+            <div class="topo-convite"><span class="tags"><span class="tag filme">filme</span></span><span class="selinho">data a definir</span></div>
+            <small>filmes de ${esc(C.filmesMesNome)}</small>
+            <div class="metades">${filmesMes.map(f => `
+              <div class="metade">
+                <span class="quem-esc">${f.tipo === "escolha" && nomeDe(f.criado_por) ? "escolha " + daDe(nomeDe(f.criado_por)) : "votação"}</span>
+                <b>${esc(f.titulo_br || f.titulo)}</b>
+                <span class="ficha-f">${esc([f.ano, f.pais].filter(Boolean).join(" · "))}</span>
+                ${f.nota ? `<span class="nota-f">${esc(f.nota)}</span>` : ""}
+              </div>`).join("")}
+            </div>
+          </div>
+        </article>` : ""}
+      </div>`;
+  }
+
+  function fichas(eventos, presencas, membros) {
+    if (!eventos.length) return `<p class="vazio-msg">Nenhum evento ainda. Crie o primeiro aqui embaixo.</p>`;
+    const nome = id => (membros.find(m => m.id === id) || {}).nome || "alguém";
+    const ROT = { vou: "vou", talvez: "talvez", nao: "não vou" };
+    return `<div class="fichas">${eventos.map(e => {
+      const d = data(e.data), ps = presencas.filter(p => p.evento_id === e.id), meu = EU && ps.find(p => p.membro_id === EU.id);
+      const passou = d < hoje;
+      return `
+        <article class="papel ficha">
+          <div class="folhinha"><span class="m">${MES3[d.getMonth()]}</span><span class="dd">${d.getDate()}</span><span class="ds">${SEMANA[d.getDay()]}</span></div>
+          <div class="corpo">
+            <span class="tag ${esc(e.tipo)}">${esc(e.tipo)}</span>
+            <h3>${esc(e.titulo)}</h3>
+            ${e.descricao ? `<p class="muted">${esc(e.descricao)}</p>` : ""}
+            ${e.local ? `<p class="muted">📍 ${esc(e.local)}</p>` : ""}
+            <div class="linha">
+              <div class="quem">${ps.length ? ps.map(p => `<span class="${p.status}">${esc(nome(p.membro_id))}</span>`).join("") : `<span>ninguém confirmou ainda</span>`}</div>
+              ${passou ? "" : `<div class="rsvp" role="group" aria-label="Sua presença">${["vou","talvez","nao"].map(s => `<button class="btn mini" type="button" data-rsvp="${e.id}" data-status="${s}" aria-pressed="${meu && meu.status === s}">${ROT[s]}</button>`).join("")}</div>`}
+            </div>
+            ${EU ? `<button class="apagar" type="button" data-apagar-evento="${e.id}">apagar evento</button>` : ""}
+          </div>
+        </article>`;
+    }).join("")}</div>`;
+  }
+
+  const formEvento = () => `
+    <details class="papel form">
+      <summary>Novo evento</summary>
+      <form id="form-evento">
+        <div class="campos">
+          <label class="campo">data<input type="date" name="data" required></label>
+          <label class="campo">tipo<select name="tipo"><option value="encontro">encontro</option><option value="filme">filme</option><option value="livro">livro</option><option value="evento">eventinho</option></select></label>
+          <label class="campo largo">título<input name="titulo" required placeholder="ex.: Piquenique de leitura"></label>
+          <label class="campo">local<input name="local" placeholder="casa da line, café..."></label>
+          <label class="campo">detalhes<input name="descricao" placeholder="o que levar, horário..."></label>
+        </div>
+        <button class="btn cheio" type="submit" style="align-self:flex-start">Salvar evento</button>
+      </form>
+    </details>`;
+
+  async function programacao() {
+    const [eventos, presencas, membros, filmesMes, cks] = await Promise.all([DB.eventos(), DB.presencas(), DB.membros(), DB.filmes(C.filmesMes), DB.checkins(C.livro.inicio.slice(0, 7))]);
+    return `
+      ${cab("Programação", "")}
+      <section class="bloco colado">${destaques(eventos, presencas, membros, filmesMes, cks)}</section>
+      <section class="bloco">${calendario(eventos)}</section>
+      <section class="bloco">${rot("confirmados", "Agenda", "Confirme presença em cada um. Todo mundo vê quem vai.")}${fichas(eventos, presencas, membros)}${formEvento()}</section>`;
+  }
+
+  // ---------- filmes (dá para trocar de mês) ----------
+  const PAISES = ["Alemanha", "Argentina", "Austrália", "Áustria", "Bélgica", "Brasil", "Canadá", "Chile", "China", "Colômbia", "Coreia do Sul", "Cuba", "Dinamarca", "Egito", "Espanha", "EUA", "Filipinas", "Finlândia", "França", "Grécia", "Holanda", "Hong Kong", "Hungria", "Índia", "Irã", "Irlanda", "Islândia", "Israel", "Itália", "Japão", "Líbano", "México", "Noruega", "Nova Zelândia", "Peru", "Polônia", "Portugal", "Reino Unido", "Romênia", "Rússia", "Senegal", "Suécia", "Suíça", "Tailândia", "Taiwan", "Tunísia", "Turquia", "Ucrânia", "Uruguai"];
+  let filmesVer = null; // "AAAA-MM"
+  const chaveMes = (a, m) => `${a}-${String(m).padStart(2, "0")}`;
+
+  async function filmes() {
+    if (!filmesVer) filmesVer = C.filmesMes;
+    const [ano, mes] = filmesVer.split("-").map(Number);
+    const lista = await DB.filmes(filmesVer);
+    const ids = lista.map(f => f.id);
+    const [votos, membros, avs] = await Promise.all([DB.votos(ids), DB.membros(), DB.avaliacoes("filme", ids)]);
+    const nome = id => (membros.find(m => m.id === id) || {}).nome || "";
+    const avDe = id => avs.filter(a => a.item === String(id));
+    const conta = id => votos.filter(v => v.filme_id === id).length;
+    const max = Math.max(0, ...ids.map(conta));
+    const meuVoto = EU && (votos.find(v => v.membro_id === EU.id) || {}).filme_id;
+    const cores = [["#C8323C","#FBF4EA"],["#1F4E5F","#E9A93B"],["#E9A93B","#1F4E5F"],["#FBF4EA","#C8323C"],["#E07BA8","#2A211C"]];
+    const anivs = membros.filter(x => x.mes_aniversario === mes).sort((a, b) => (a.dia_aniversario || 0) - (b.dia_aniversario || 0));
+    const listaNomes = ns => ns.length > 1 ? ns.slice(0, -1).join(", ") + " e " + ns[ns.length - 1] : ns.join("");
+    const escolhas = lista.filter(f => f.tipo === "escolha");
+    const votacao = lista.filter(f => f.tipo !== "escolha");
+    const temVotacao = anivs.length < 2;
+    const regra = anivs.length >= 2 ? `mês de ${listaNomes(anivs.map(x => esc(x.nome)))}: cada aniversariante escolhe um filme`
+      : anivs.length === 1 ? `mês ${daDe(anivs[0].nome)}: escolhe um filme e o outro vai para votação`
+      : "sem aniversariante: os filmes vão para votação";
+    const btnLink = (url, txt, cls) => url ? `<a class="lnk ${cls}" href="${esc(url)}" target="_blank" rel="noopener">${txt}</a>` : "";
+    const card = (f, i) => {
+      const [bg, fg] = cores[i % cores.length], n = conta(f.id);
+      const quem = votos.filter(v => v.filme_id === f.id).map(v => nome(v.membro_id)).filter(Boolean);
+      const dono = f.tipo === "escolha" && nome(f.criado_por) ? "escolha " + daDe(nome(f.criado_por)) : f.tipo === "escolha" ? "escolha" : "votação";
+      const capa = f.poster_url
+        ? `<img src="${esc(f.poster_url)}" alt="Pôster de ${esc(f.titulo)}" loading="lazy">`
+        : `<div class="ph" style="background:${bg};color:${fg}"><span class="k">${dono}</span><span class="t">${esc(f.titulo)}</span><span class="k">${esc([f.ano, f.pais].filter(Boolean).join(" · "))}</span></div>`;
+      return `
+        <div class="poster${meuVoto === f.id ? " meu" : ""}">
+          <div class="p"${f.poster_url ? ` data-zoom="${esc(f.poster_url)}" role="button" tabindex="0" aria-label="Ver pôster maior"` : ""}>${capa}${max > 0 && n === max && f.tipo !== "escolha" ? `<span class="fitinha">liderando</span>` : ""}</div>
+          <div class="tagrow">${f.tipo === "escolha" ? `<span class="esc">${dono}</span>` : `<span>votação</span>`}</div>
+          <div class="meta"><b>${esc(f.titulo_br || f.titulo)}</b>${esc([f.ano, f.pais].filter(Boolean).join(" · "))}${quem.length ? `<br>votos: ${esc(quem.join(", "))}` : ""}</div>
+          ${avDe(f.id).length ? `<span class="media-mini">${estrelasHTML(avDe(f.id).reduce((t, a) => t + a.estrelas, 0) / avDe(f.id).length)}</span>` : ""}
+          ${f.tipo === "escolha" ? "" : `<div class="acoes"><button class="voto" type="button" data-votar="${f.id}" aria-pressed="${meuVoto === f.id}">${SVG.voto}${n} ${n === 1 ? "voto" : "votos"}</button></div>`}
+        </div>`;
+    };
+    // ficha de cada filme: sinopse, dados e onde ver, tudo num lugar só
+    const ficha = (f, i) => {
+      const [bg, fg] = cores[i % cores.length];
+      const dono = f.tipo === "escolha" && nome(f.criado_por) ? "escolha " + daDe(nome(f.criado_por)) : f.tipo === "escolha" ? "escolha" : "opção da votação";
+      const dados = [["gênero", f.genero], ["direção", f.diretor], ["ano", f.ano], ["país", f.pais]].filter(([, v]) => v);
+      return `
+        <article class="papel ficha-filme">
+          <div class="ff-poster"${f.poster_url ? ` data-zoom="${esc(f.poster_url)}" role="button" tabindex="0" aria-label="Ver pôster maior"` : ""}>${f.poster_url ? `<img src="${esc(f.poster_url)}" alt="" loading="lazy">` : `<div class="ph" style="background:${bg};color:${fg}">${esc(f.titulo)}</div>`}</div>
+          <div class="ff-info">
+            <div class="ff-tags"><span class="tag filme">${dono}</span>${f.fora_dos_eua ? `<span class="tag fora">fora dos EUA</span>` : ""}</div>
+            <h3>${esc(f.titulo_br || f.titulo)}</h3>
+            ${f.titulo_br && f.titulo_br !== f.titulo ? `<p class="ff-orig">${esc(f.titulo)}</p>` : ""}
+            ${dados.length ? `<dl class="ff-dados">${dados.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(String(v))}</dd></div>`).join("")}</dl>` : ""}
+            ${f.sinopse ? `<p class="ff-sin">${esc(f.sinopse)}</p>` : `<p class="ff-sin muted">Sem sinopse ainda.</p>`}
+            ${f.streaming || f.drive_url || f.trailer_url ? `<div class="ff-onde">
+              <span class="ff-onde-t">onde ver</span>
+              ${f.streaming ? `<span class="stream">${esc(f.streaming)}</span>` : ""}
+              ${btnLink(f.drive_url, "▶ assistir no drive", "drive")}${btnLink(f.trailer_url, "trailer", "trailer")}
+            </div>` : ""}
+            ${EU ? `<details class="edita-f"><summary>editar sinopse, pôster e links</summary>
+              <form class="form-edita-filme" data-id="${f.id}">
+                <label>gênero<input name="genero" value="${esc(f.genero || "")}" placeholder="ex.: drama, comédia"></label>
+                <label class="largo">sinopse<textarea name="sinopse" rows="3" placeholder="sem spoiler, por favor">${esc(f.sinopse || "")}</textarea></label>
+                <label>pôster<input name="poster_url" value="${esc(f.poster_url || "")}" placeholder="fotos/posters/nome.jpg ou https://..."></label>
+                <label>streaming<input name="streaming" value="${esc(f.streaming || "")}" placeholder="ex.: Globoplay, MUBI, Netflix"></label>
+                <label>link do drive<input name="drive_url" type="url" value="${esc(f.drive_url || "")}" placeholder="https://drive.google.com/..."></label>
+                <label>trailer<input name="trailer_url" type="url" value="${esc(f.trailer_url || "")}" placeholder="https://youtube.com/..."></label>
+                <button class="btn mini cheio" type="submit">Salvar</button>
+              </form></details>` : ""}
+          </div>
+        </article>`;
+    };
+    const vago = (k, t, i) => { const [bg, fg] = cores[i % cores.length]; return `<div class="poster vago"><div class="p"><div class="ph" style="background:${bg};color:${fg}"><span class="k">${k}</span><span class="q">?</span><span class="k">a definir</span></div></div><div class="meta"><b>${t}</b>ainda não escolhido</div></div>`; };
+    let cards = escolhas.map(card);
+    // cada aniversariante do mês tem o seu lugar (abril tem três)
+    anivs.filter(a => !escolhas.some(f => f.criado_por === a.id))
+      .forEach(a => cards.push(vago("escolha " + daDe(a.nome), "escolha " + daDe(a.nome), cards.length)));
+    if (temVotacao) {
+      cards = cards.concat(votacao.map((f, i) => card(f, escolhas.length + i)));
+      for (let k = votacao.length; k < 3; k++) cards.push(vago("opção " + (k + 1), "espaço livre", cards.length));
+    }
+    const temFora = votacao.some(f => f.fora_dos_eua);
+    const aviso = !temVotacao ? `<div class="aviso">sem votação neste mês</div>`
+      : `<div class="aviso${votacao.length && !temFora ? " falta" : ""}">${votacao.length && !temFora ? "falta pelo menos 1 filme de fora dos EUA na votação" : "pelo menos 1 filme de fora dos EUA"} · cada pessoa tem 1 voto</div>`;
+    return `
+      ${cab("Filmes", "pipoca pronta?")}
+      <section class="bloco colado">
+        <div class="mural">
+          <div class="ttl">${SVG.estrela}<h2>filmes</h2>${SVG.estrela}</div>
+          <div class="mes-nav">
+            <button class="seta" type="button" data-mes-filme="-1" aria-label="Mês anterior">‹</button>
+            <div class="sub">${MESES[mes - 1]} <small>${ano}</small></div>
+            <button class="seta" type="button" data-mes-filme="1" aria-label="Próximo mês">›</button>
+          </div>
+          <p class="regra-mes">${regra}</p>
+          <div class="posters">${cards.join("")}</div>
+          ${aviso}
+          <a class="lnk-sug" href="#estantes">ideias nas estantes →</a>
+        </div>
+      </section>
+      ${lista.length ? `<section class="bloco">${rot("sinopse e onde ver", "Sobre os filmes", "")}
+        <div class="fichas-filmes">${lista.map(ficha).join("")}</div>
+      </section>` : ""}
+      ${lista.length ? `<section class="bloco">${rot("depois de ver", "Estrelas e reviews", "Dê de 1 a 5 estrelas para cada filme e escreva uma review curtinha.")}
+        <div class="av-grade">${lista.map(f => avaliacoesHTML("filme", f.id, f.titulo_br || f.titulo, avDe(f.id), membros)).join("")}</div>
+      </section>` : ""}
+      <section class="bloco">
+        <details class="papel form">
+          <summary>Colocar um filme em ${MESES[mes - 1]}</summary>
+          <form id="form-filme">
+            <div class="campos">
+              <label class="campo">título original<input name="titulo" required placeholder="ex.: Portrait de la jeune fille en feu"></label>
+              <label class="campo">título no Brasil (se tiver)<input name="titulo_br" placeholder="ex.: Retrato de uma Jovem em Chamas"></label>
+              <label class="campo">ano<input name="ano" type="number" min="1890" max="2100" placeholder="2019"></label>
+              <label class="campo">país
+                <span class="pais-linha">
+                  <select name="pais" id="pais-sel" required>
+                    <option value="">escolha o país</option>
+                    ${PAISES.map(x => `<option>${x}</option>`).join("")}
+                    <option value="outro">outro…</option>
+                  </select>
+                  <span class="fora-chip" id="fora-chip" hidden></span>
+                </span>
+                <input name="pais_outro" id="pais-outro" placeholder="qual país?" hidden>
+              </label>
+              <label class="campo">direção<input name="diretor" placeholder="Céline Sciamma"></label>
+              <label class="campo">gênero<input name="genero" placeholder="ex.: drama, romance"></label>
+              <div class="campo">entra como
+                <div class="segmento" role="radiogroup" aria-label="entra como">
+                  <label><input type="radio" name="tipo" value="votacao" checked><span>opção da votação</span></label>
+                  <label><input type="radio" name="tipo" value="escolha"><span>escolha de aniversariante</span></label>
+                </div>
+              </div>
+              <label class="campo largo">sinopse (opcional, sem spoiler)<textarea name="sinopse" rows="3" placeholder="do que o filme fala, em poucas linhas"></textarea></label>
+              <label class="campo largo">pôster (opcional)<input name="poster_url" placeholder="fotos/posters/nome.jpg ou https://..."></label>
+              <label class="campo largo">onde tem no streaming (opcional)<input name="streaming" placeholder="ex.: Globoplay, MUBI, Netflix"></label>
+              <label class="campo">link do drive (opcional)<input name="drive_url" type="url" placeholder="https://drive.google.com/..."></label>
+              <label class="campo">trailer (opcional)<input name="trailer_url" type="url" placeholder="https://youtube.com/..."></label>
+            </div>
+            <button class="btn cheio" type="submit" style="align-self:flex-start">Colocar no mural</button>
+          </form>
+        </details>
+      </section>`;
+  }
+
+  // ---------- avaliações (estrelas + review curta) ----------
+  const ESTRELA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>`;
+  const estrelasHTML = n => `<span class="estrelas" aria-label="${n} de 5 estrelas">${[1,2,3,4,5].map(i => `<i class="${i <= Math.round(n) ? "on" : ""}">${ESTRELA}</i>`).join("")}</span>`;
+  function avaliacoesHTML(tipo, item, titulo, lista, membros) {
+    const nome = id => (membros.find(m => m.id === id) || {}).nome || "alguém";
+    const minha = EU && lista.find(a => a.membro_id === EU.id);
+    // a média e a lista mostram só as públicas; a secreta aparece só para quem escreveu, com cadeado
+    const publicas = lista.filter(a => a.publica !== false);
+    const media = publicas.length ? publicas.reduce((t, a) => t + a.estrelas, 0) / publicas.length : 0;
+    const visiveis = lista.filter(a => a.publica !== false || (EU && a.membro_id === EU.id));
+    const uid = `${tipo}-${String(item).replace(/[^a-z0-9]/gi, "")}`;
+    return `
+      <div class="papel avaliacoes">
+        <div class="av-topo">
+          <div><small>${tipo === "livro" ? "o livro" : "o filme"}</small><h3>${esc(titulo)}</h3></div>
+          <div class="media">${publicas.length ? `${estrelasHTML(media)}<b>${media.toFixed(1).replace(".", ",")}</b><span>${publicas.length} ${publicas.length === 1 ? "avaliação" : "avaliações"}</span>` : `<span>ninguém avaliou ainda</span>`}</div>
+        </div>
+        ${visiveis.length ? `<ul class="reviews">${visiveis.map(a => `
+          <li${a.publica === false ? ` class="secreta"` : ""}>
+            <div class="rv-topo"><b>${esc(nome(a.membro_id))}</b>${estrelasHTML(a.estrelas)}${a.publica === false ? `<span class="cadeado">🔒 só você vê</span>` : ""}</div>
+            ${a.texto ? (a.spoiler ? `<button class="spoiler" type="button" data-spoiler>tem spoiler · toque para ler</button><p class="rv-txt escondido">${esc(a.texto)}</p>` : `<p class="rv-txt">${esc(a.texto)}</p>`) : ""}
+          </li>`).join("")}</ul>` : ""}
+        <form class="form-avaliar" data-tipo="${tipo}" data-item="${esc(String(item))}">
+          <b>${EU ? (minha ? "Mudar a minha avaliação" : "Minha avaliação") : "Entre para avaliar"}</b>
+          <div class="escolher-estrelas" role="radiogroup" aria-label="estrelas">
+            ${[5,4,3,2,1].map(i => `<input type="radio" id="${uid}-${i}" name="estrelas" value="${i}"${minha && minha.estrelas === i ? " checked" : ""} ${EU ? "" : "disabled"}><label for="${uid}-${i}" title="${i} ${i === 1 ? "estrela" : "estrelas"}">${ESTRELA}</label>`).join("")}
+          </div>
+          <textarea name="texto" maxlength="280" rows="2" placeholder="uma review curtinha (opcional)" ${EU ? "" : "disabled"}>${minha ? esc(minha.texto || "") : ""}</textarea>
+          <div class="linha-av">
+            <label class="check"><input type="checkbox" name="spoiler"${minha && minha.spoiler ? " checked" : ""} ${EU ? "" : "disabled"}> tem spoiler</label>
+            <div class="segmento mini-seg" role="radiogroup" aria-label="quem vê">
+              <label><input type="radio" name="vis" value="publica"${!minha || minha.publica !== false ? " checked" : ""} ${EU ? "" : "disabled"}><span>todo mundo vê</span></label>
+              <label><input type="radio" name="vis" value="secreta"${minha && minha.publica === false ? " checked" : ""} ${EU ? "" : "disabled"}><span>🔒 só eu</span></label>
+            </div>
+            <button class="btn cheio mini" type="submit" ${EU ? "" : "disabled"}>Salvar</button>
+          </div>
+        </form>
+      </div>`;
+  }
+
+  // ---------- livros (dá para ver os próximos meses) ----------
+  let livroVer = null; // "AAAA-MM"
+  const navLivro = (a, m, primeiro) => `
+    <div class="mes-nav-livro">
+      <button class="seta" type="button" data-mes-livro="-1" aria-label="Mês anterior"${primeiro ? " disabled" : ""}>‹</button>
+      <span class="sub">${MESES[m - 1]} <small>${a}</small></span>
+      <button class="seta" type="button" data-mes-livro="1" aria-label="Próximo mês">›</button>
+    </div>`;
+
+  async function outroLivro(chave, a, m) {
+    const P = (C.proximosLivros || []).find(x => x.mes === chave);
+    const [cks, membros] = await Promise.all([DB.checkins(chave), DB.membros()]);
+    const ck = `<section class="bloco">${rot("check-in", "Quem vai ler", "Já dá para avisar se você vai participar da leitura deste mês.")}${checkinHTML(chave, P && P.titulo, cks, membros)}</section>`;
+    if (!P || !P.titulo) return `
+      ${cab("Livros", "o livro do mês")}
+      <section class="bloco colado">${navLivro(a, m)}
+        <div class="papel livro-card vazio-livro">
+          <div class="capa"><div class="art"><span class="au">telinhas</span><span class="q">?</span><span class="ti">livro de ${MESES[m - 1]}</span></div></div>
+          <div class="info"><span class="t">a definir</span><span class="a">o livro de ${MESES[m - 1]} ainda não foi escolhido</span>
+            <p>Quando vocês escolherem, ele aparece aqui com capa, sinopse e datas. Ideias nas <a href="#estantes">estantes</a>.</p></div>
+        </div>
+      </section>${ck}`;
+    return `
+      ${cab("Livros", "o livro do mês")}
+      <section class="bloco colado">${navLivro(a, m)}
+        <div class="papel livro-card">
+          <div class="capa">${P.capa ? `<img src="${esc(P.capa)}" alt="Capa de ${esc(P.titulo)}">` : `<div class="art"><span class="au">${esc(P.autora || "")}</span><span class="ti">${esc(P.titulo)}</span></div>`}</div>
+          <div class="info"><span class="t">${esc(P.titulo)}</span><span class="a">${esc(P.autora || "")}</span>
+            ${P.sinopse ? `<p>${esc(P.sinopse)}</p>` : ""}
+            ${P.drive_url ? `<div class="ff-onde livro-onde"><span class="ff-onde-t">onde ler</span><a class="lnk drive" href="${esc(P.drive_url)}" target="_blank" rel="noopener">📖 ler no drive</a></div>` : ""}
+            ${P.inicio ? `<div class="contagem"><b>${data(P.inicio).getDate()}/${data(P.inicio).getMonth() + 1}</b><span>começa a leitura${P.fim ? `, até ${data(P.fim).getDate()}/${data(P.fim).getMonth() + 1}` : ""}.</span></div>` : ""}
+          </div>
+        </div>
+      </section>${ck}`;
+  }
+
+  async function livros() {
+    const L = C.livro, ini = data(L.inicio), fim = data(L.fim);
+    const chaveAtual = L.inicio.slice(0, 7);
+    if (!livroVer) livroVer = chaveAtual;
+    const [va, vm] = livroVer.split("-").map(Number);
+    if (livroVer !== chaveAtual) return await outroLivro(livroVer, va, vm);
+    const [leit, membros, avs, cks] = await Promise.all([DB.leitura(L.id), DB.membros(), DB.avaliacoes("livro", [L.id]), DB.checkins(chaveAtual)]);
+    const leitoras = membros.filter(m => !cks.some(c => c.membro_id === m.id && !c.vai)); // quem disse "esse eu pulo" sai dos marcadores
+    let num, txt;
+    if (hoje < ini) { num = Math.round((ini - hoje) / DIA); txt = (num === 1 ? "dia" : "dias") + " para começar. Dá tempo de comprar ou pegar emprestado."; }
+    else if (hoje <= fim) { num = Math.round((fim - hoje) / DIA); txt = (num === 1 ? "dia" : "dias") + " de leitura pela frente."; }
+    else { num = "fim"; txt = "A leitura acabou. Bora pro encontro!"; }
+    const capa = L.capa ? `<img src="${esc(L.capa)}" alt="Capa de ${esc(L.titulo)}">` : `
+      <div class="art"><span class="au">${esc(L.autora)}</span>
+        <svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="182" rx="78" ry="9" fill="#E9A93B"/><path d="M38 178 V102 A62 62 0 0 1 162 102 V178" fill="rgba(246,235,217,.08)" stroke="#F6EBD9" stroke-width="5"/><circle cx="100" cy="34" r="9" fill="none" stroke="#F6EBD9" stroke-width="5"/><path d="M60 104 A42 42 0 0 1 84 66" fill="none" stroke="#F6EBD9" stroke-width="4" stroke-linecap="round" opacity=".55"/><path d="M100 176 V132" stroke="#8F9258" stroke-width="5" stroke-linecap="round"/><path d="M100 150 Q80 140 76 122 Q96 126 100 150 Z" fill="#8F9258"/><circle cx="100" cy="122" r="12" fill="#C8323C"/></svg>
+        <span class="ti">${esc(L.titulo)}</span></div><span class="flag">capa ilustrativa</span>`;
+    // meta da semana: 5 capítulos a cada 7 dias desde o início
+    const metaCap = hoje < ini ? 0 : Math.min(L.capitulos, Math.ceil(((hoje - ini) / DIA + 1) / 7) * Math.ceil(L.capitulos / 4));
+    const trilho = cap => `<div class="trilho" style="--n:${L.capitulos}">${Array.from({ length: L.capitulos }, (_, i) => `<i class="${i < cap ? "lido" : ""}${i === metaCap - 1 ? " meta" : ""}"></i>`).join("")}</div>`;
+    const meu = EU ? (leit.find(l => l.membro_id === EU.id) || { capitulo: 0 }).capitulo : 0;
+    return `
+      ${cab("Livros", "o livro do mês")}
+      <section class="bloco colado">${navLivro(va, vm, true)}
+        <div class="papel livro-card">
+          ${L.capa && L.contracapa ? `<div class="vira-wrap"><button class="livro-vira" type="button" data-virar aria-label="Virar o livro"><span class="face frente"><img src="${esc(L.capa)}" alt="Capa de ${esc(L.titulo)}"></span><span class="face verso"><img src="${esc(L.contracapa)}" alt="Contracapa de ${esc(L.titulo)}"></span></button><span class="dica">toque para virar</span></div>` : `<div class="capa">${capa}</div>`}
+          <div class="info">
+            <span class="t">${esc(L.titulo)}</span><span class="a">${esc(L.autora)}</span>
+            ${L.citacao ? `<blockquote class="citacao">“${esc(L.citacao)}”</blockquote>` : ""}
+            <p>${esc(L.sinopse)}</p>
+            ${L.drive_url ? `<div class="ff-onde livro-onde"><span class="ff-onde-t">onde ler</span><a class="lnk drive" href="${esc(L.drive_url)}" target="_blank" rel="noopener">📖 ler no drive</a></div>` : ""}
+            <dl class="dados">${L.ficha.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+            <div class="contagem"><b>${num}</b><span>${txt}</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="bloco">${rot("check-in", "Quem vai ler", "Todo mês cada uma diz se vai participar da leitura. Dá para mudar quando quiser.")}${checkinHTML(chaveAtual, L.titulo, cks, membros)}</section>
+      <section class="bloco">${rot("marcadores", "Onde cada um está", metaCap ? `A meta de hoje é chegar no capítulo ${metaCap}.` : "Quando a leitura começar, marque aqui o seu capítulo.")}
+        <div class="papel marcadores">
+          ${leitoras.map(m => { const c = (leit.find(l => l.membro_id === m.id) || { capitulo: 0 }).capitulo; return `<div class="leitora"><span class="nm">${esc(m.nome)}</span>${trilho(c)}<span class="cap">${c ? "cap. " + c : "–"}</span></div>`; }).join("")}
+          <form class="meu-cap" id="form-cap">
+            <label for="cap-range"><b>${EU ? "Estou no capítulo" : "Entre para marcar seu capítulo"}</b></label>
+            <input id="cap-range" type="range" min="0" max="${L.capitulos}" value="${meu}" ${EU ? "" : "disabled"}>
+            <output id="cap-out" for="cap-range">${meu}</output>
+            <button class="btn cheio mini" type="submit" ${EU ? "" : "disabled"}>Salvar</button>
+          </form>
+        </div>
+      </section>
+      <section class="bloco">${rot("depois de ler", "Estrelas e reviews", "Dê de 1 a 5 estrelas e escreva uma review curtinha. Se contar alguma parte importante, marque \"tem spoiler\".")}
+        ${avaliacoesHTML("livro", L.id, L.titulo, avs, membros)}
+      </section>`;
+  }
+
+
+  // ---------- check-in do livro do mês ----------
+  // Cada uma diz se vai participar da leitura daquele mês. Todo mundo vê.
+  function checkinHTML(mes, titulo, lista, membros) {
+    const [a, m] = mes.split("-").map(Number);
+    const meu = EU && lista.find(c => c.membro_id === EU.id);
+    const vao = membros.filter(x => lista.some(c => c.membro_id === x.id && c.vai));
+    const pulam = membros.filter(x => lista.some(c => c.membro_id === x.id && !c.vai));
+    const faltam = membros.filter(x => !lista.some(c => c.membro_id === x.id));
+    const chips = (ms, cls) => ms.map(x => `<span class="${cls}">${esc(x.nome)}</span>`).join("");
+    return `
+      <div class="papel checkin">
+        <div class="ck-topo">
+          <span class="tag livro">check-in de ${MESES[m - 1]}</span>
+          <span class="ck-conta"><b>${vao.length}</b> ${vao.length === 1 ? "vai ler" : "vão ler"}</span>
+        </div>
+        <h3>${EU ? `${esc(EU.nome)}, você vai ler ${titulo ? `<em>${esc(titulo)}</em>` : "o livro de " + MESES[m - 1]} com a gente?` : `Quem vai ler ${titulo ? `<em>${esc(titulo)}</em>` : "o livro de " + MESES[m - 1]}?`}</h3>
+        <div class="rsvp ck-botoes" role="group" aria-label="Seu check-in">
+          <button class="btn" type="button" data-checkin="${mes}" data-vai="1" aria-pressed="${!!meu && meu.vai}">📖 vou ler</button>
+          <button class="btn" type="button" data-checkin="${mes}" data-vai="0" aria-pressed="${!!meu && !meu.vai}">esse eu pulo</button>
+        </div>
+        ${EU ? "" : `<p class="muted ck-dica">Entre no seu perfil para fazer o seu check-in.</p>`}
+        <div class="ck-listas">
+          ${vao.length ? `<div><small>lendo</small><div class="quem">${chips(vao, "vou")}</div></div>` : ""}
+          ${pulam.length ? `<div><small>pulando este mês</small><div class="quem">${chips(pulam, "nao")}</div></div>` : ""}
+          ${faltam.length ? `<div><small>ainda não responderam</small><div class="quem">${chips(faltam, "")}</div></div>` : ""}
+        </div>
+      </div>`;
+  }
+
+  // ---------- banco de sugestões (livros e filmes) ----------
+  let sugTipo = "livro";
+  let sugResultados = [], sugEscolha = null, sugManual = false, sugTimer = null, sugAbort = null;
+  const nomePais = cod => { if (cod === "US") return "EUA"; try { return new Intl.DisplayNames(["pt-BR"], { type: "region" }).of(cod); } catch (_) { return cod; } };
+  const CORES_SUG = [["#1F4E5F","#E9A93B"],["#C8323C","#FBF4EA"],["#E9A93B","#1F4E5F"],["#8F9258","#FBF4EA"],["#E07BA8","#2A211C"]];
+
+  function capaSug(s, i, cls = "") {
+    const [bg, fg] = CORES_SUG[i % CORES_SUG.length];
+    return s.capa_url
+      ? `<img class="${cls}" src="${esc(s.capa_url)}" alt="" loading="lazy">`
+      : `<div class="ph ${cls}" style="background:${bg};color:${fg}"><span>${esc(s.titulo)}</span></div>`;
+  }
+
+  function escolhaHTML() {
+    const t = sugTipo, s = sugEscolha || {};
+    if (!sugEscolha && !sugManual) return "";
+    const quem = t === "livro" ? "autora / autor" : "direção";
+    return `
+      <form class="sug-form" id="form-sugestao">
+        ${sugEscolha ? `<div class="sug-prev">${capaSug(s, 0, "mini")}<div><b>${esc(s.titulo)}</b>${s.titulo_original ? `<span class="muted">${esc(s.titulo_original)}</span>` : ""}<span class="muted" id="sug-detalhe">${esc([s.autor, s.ano, s.pais].filter(Boolean).join(" · "))}</span></div></div>`
+          : `<div class="campos">
+              <label class="campo">título<input name="titulo" required></label>
+              <label class="campo">${quem}<input name="autor"></label>
+              <label class="campo">ano<input name="ano" type="number" min="1000" max="2100"></label>
+              ${t === "filme" ? `<label class="campo">país<input name="pais" placeholder="ex.: França"></label>` : `<label class="campo">capa (link, opcional)<input name="capa_url" placeholder="https://..."></label>`}
+            </div>`}
+        <label class="campo largo">por que você sugere? (opcional)<textarea name="nota" rows="2" maxlength="280" placeholder="ex.: curtinho, perfeito pra dezembro"></textarea></label>
+        <div class="linha-av">
+          <button class="btn cheio" type="submit">Colocar na estante</button>
+          <button class="btn mini" type="button" data-sug-cancelar>cancelar</button>
+        </div>
+      </form>`;
+  }
+
+  function resultadosHTML(msg) {
+    if (msg) return `<p class="sug-msg">${esc(msg)}</p>`;
+    if (!sugResultados.length) return "";
+    return `<ul class="sug-res" role="listbox">${sugResultados.map((r, i) => `
+      <li><button type="button" data-sug-pick="${i}" role="option">
+        ${capaSug(r, i, "mini")}
+        <span class="sr-txt"><b>${esc(r.titulo)}</b>${r.titulo_original ? `<em>${esc(r.titulo_original)}</em>` : ""}<span>${esc([r.autor, r.ano].filter(Boolean).join(" · "))}</span></span>
+        <span class="sr-mais">+</span>
+      </button></li>`).join("")}</ul>`;
+  }
+
+  async function buscarSug(q) {
+    const caixa = $("#sug-resultados"); if (!caixa) return;
+    if (sugAbort) sugAbort.abort();
+    if (q.trim().length < 2) { sugResultados = []; caixa.innerHTML = ""; return; }
+    caixa.innerHTML = `<p class="sug-msg">procurando…</p>`;
+    const ctl = sugAbort = new AbortController();
+    try {
+      const r = sugTipo === "livro" ? await DB.buscarLivros(q, ctl.signal) : await DB.buscarFilmes(q);
+      if (ctl.signal.aborted) return;
+      sugResultados = r;
+      caixa.innerHTML = r.length ? resultadosHTML() : resultadosHTML("Nada encontrado. Tente outro nome ou preencha à mão.");
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      sugResultados = [];
+      caixa.innerHTML = resultadosHTML(e.message || "A busca não respondeu.");
+    }
+  }
+
+  async function escolherSug(i) {
+    const r = sugResultados[i]; if (!r) return;
+    sugEscolha = { ...r }; sugManual = false;
+    $("#sug-escolha").innerHTML = escolhaHTML();
+    $("#sug-resultados").innerHTML = "";
+    const campo = $("#busca-sug"); if (campo) campo.value = "";
+    const nota = $("#form-sugestao textarea"); if (nota) nota.focus();
+    if (sugTipo === "filme") {
+      const det = $("#sug-detalhe"); if (det) det.textContent = "buscando direção e país…";
+      const d = await DB.detalhesFilme(r.id);
+      if (!sugEscolha || sugEscolha.id !== r.id) return;
+      if (d) Object.assign(sugEscolha, { autor: d.diretor || "", sinopse: d.sinopse || "", genero: d.genero || "", pais: (d.paises || []).map(nomePais).join(", ") });
+      const det2 = $("#sug-detalhe"); if (det2) det2.textContent = [sugEscolha.autor, sugEscolha.ano, sugEscolha.pais].filter(Boolean).join(" · ");
+    }
+  }
+
+  // mês do sorteio: o primeiro mês (a partir de agora) que ainda não tem livro definido
+  const mesHoje = () => chaveMes(hoje.getFullYear(), hoje.getMonth() + 1);
+  function mesSorteioPadrao() {
+    let d = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+    for (let k = 0; k < 12; k++, d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+      const key = chaveMes(d.getFullYear(), d.getMonth() + 1);
+      const temLivro = C.livro.inicio.slice(0, 7) === key || (C.proximosLivros || []).some(x => x.mes === key && x.titulo);
+      if (!temLivro) return key;
+    }
+    return mesHoje();
+  }
+  let sortMes = null, estDona = null, estDonaDe = null;
+  const nomeMes = key => MESES[Number(key.split("-")[1]) - 1];
+
+  async function sortearAnimado(tipo, btn) {
+    const col = btn.closest(".sort-col"), roleta = col.querySelector(".sort-roleta");
+    const titulos = [...col.querySelectorAll("[data-op-tit]")].map(li => li.dataset.opTit);
+    btn.disabled = true;
+    let k = 0; const giro = setInterval(() => { roleta.textContent = "🎲 " + titulos[k++ % titulos.length]; }, 90);
+    try {
+      const id = await DB.sortear(sortMes, tipo);
+      await new Promise(r => setTimeout(r, 1400));
+      clearInterval(giro);
+      const x = (await DB.sugestoes()).find(s => s.id === id);
+      await mostrar();
+      aviso(`🎉 Sorteado: ${x ? x.titulo : ""}`);
+    } catch (e) { clearInterval(giro); roleta.textContent = ""; btn.disabled = false; aviso(e.message); }
+  }
+
+  async function estantes() {
+    if (!sortMes) sortMes = mesSorteioPadrao();
+    const [todas, quero, membros, inds, sorts] = await Promise.all([DB.sugestoes(), DB.quero(), DB.membros(), DB.indicacoes(sortMes), DB.sorteios(sortMes)]);
+    const nome = id => (membros.find(m => m.id === id) || {}).nome || "";
+    const item = id => todas.find(x => x.id === id);
+    if (EU && estDonaDe !== EU.id) { estDona = EU.id; estDonaDe = EU.id; } // trocou de perfil: abre a própria estante
+    if (!estDona || !membros.some(m => m.id === estDona)) estDona = EU ? EU.id : (membros[0] || {}).id;
+    const minha = EU && estDona === EU.id;
+    const [sa, sm] = sortMes.split("-").map(Number);
+    const mesNome = nomeMes(sortMes);
+
+    // ---- sorteio do mês ----
+    const coluna = (tipo) => {
+      const ops = inds.filter(i => i.tipo === tipo && item(i.sugestao_id));
+      const res = sorts.find(x => x.tipo === tipo);
+      const titulo = tipo === "livro" ? "📖 livro" : "🎬 filme";
+      if (res && item(res.sugestao_id)) {
+        const x = item(res.sugestao_id), dona = (inds.find(i => i.sugestao_id === x.id) || {}).membro_id || x.sugerido_por;
+        return `
+          <div class="sort-col sorteado">
+            <small>${titulo}</small>
+            <div class="sort-res">${capaSug(x, 0)}<span class="carimbo-sort">sorteado!</span></div>
+            <b class="sug-tit">${esc(x.titulo)}</b>
+            <span class="sug-dados">${esc([x.autor, x.ano].filter(Boolean).join(" · "))}</span>
+            ${nome(dona) ? `<span class="sug-quem">indicação ${daDe(nome(dona))}</span>` : ""}
+            ${res.sorteado_por && nome(res.sorteado_por) ? `<span class="sug-fans">quem sorteou: ${esc(nome(res.sorteado_por))}</span>` : ""}
+            ${EU && res.sorteado_por === EU.id ? `<button class="apagar" type="button" data-desfazer-sorteio="${tipo}">desfazer sorteio</button>` : ""}
+          </div>`;
+      }
+      const faltam = membros.filter(m => !ops.some(i => i.membro_id === m.id)).map(m => m.nome);
+      return `
+        <div class="sort-col" data-col="${tipo}">
+          <small>${titulo}</small>
+          ${ops.length ? `<ul class="sort-ops">${ops.map((i, k) => { const x = item(i.sugestao_id); return `<li data-op-tit="${esc(x.titulo)}">${capaSug(x, k, "mini")}<span><b>${esc(x.titulo)}</b><em>indicação ${daDe(nome(i.membro_id))}</em></span></li>`; }).join("")}</ul>`
+            : `<p class="sug-msg">ninguém indicou ainda</p>`}
+          <div class="sort-roleta" aria-live="polite"></div>
+          ${faltam.length ? `<p class="sort-faltam">faltam indicar: ${esc(faltam.join(", "))}</p>` : ""}
+          <button class="btn cheio" type="button" data-sortear="${tipo}" ${EU && ops.length ? "" : "disabled"}>🎲 sortear o ${tipo}</button>
+        </div>`;
+    };
+
+    // ---- a estante escolhida ----
+    const dele = todas.filter(x => x.sugerido_por === estDona);
+    const fans = id => quero.filter(q => q.sugestao_id === id);
+    const indDe = (tipo) => (inds.find(i => i.membro_id === estDona && i.tipo === tipo) || {}).sugestao_id;
+    const prateleira = (tipo) => {
+      const itens = dele.filter(x => x.tipo === tipo), ind = indDe(tipo), jaSorteou = sorts.some(x => x.tipo === tipo);
+      const livroOuDvd = tipo === "livro" ? "livros" : "DVDs";
+      return `
+        <div class="prateleira">
+          <span class="prat-rot">${livroOuDvd} <small>${itens.length}</small></span>
+          <div class="prat-itens">${itens.length ? itens.map((x, k) => {
+            const fs = fans(x.id), euQuero = EU && fs.some(q => q.membro_id === EU.id), indicado = ind === x.id;
+            return `
+            <div class="est-item${indicado ? " indicado" : ""}">
+              <div class="est-capa">${capaSug(x, k)}${indicado ? `<span class="fitinha">indicação de ${mesNome}</span>` : ""}</div>
+              <b>${esc(x.titulo)}</b>
+              <span class="sug-dados">${esc([x.autor, x.ano].filter(Boolean).join(" · "))}</span>
+              ${x.nota ? `<span class="est-nota">“${esc(x.nota)}”</span>` : ""}
+              <div class="est-acoes">
+                ${minha ? `<button class="btn mini" type="button" data-indicar="${x.id}" data-tipo="${tipo}" aria-pressed="${indicado}" ${jaSorteou ? "disabled" : ""}>${indicado ? "★ indicado" : `☆ indicar p/ ${mesNome}`}</button>`
+                  : `<button class="voto" type="button" data-quero="${x.id}" aria-pressed="${!!euQuero}">${SVG.voto}${fs.length || ""}</button>`}
+                ${minha ? `<button class="apagar" type="button" data-apagar-sug="${x.id}">tirar</button>` : ""}
+              </div>
+              ${!minha && fs.length ? `<span class="sug-fans">${esc(fs.map(q => nome(q.membro_id)).filter(Boolean).join(", "))}</span>` : ""}
+            </div>`; }).join("") : `<p class="prat-vazia">${minha ? `sua prateleira de ${livroOuDvd} está vazia` : `nenhum ${tipo === "livro" ? "livro" : "DVD"} aqui ainda`}</p>`}</div>
+          <div class="tabua" aria-hidden="true"></div>
+        </div>`;
+    };
+    const ehLivro = sugTipo === "livro";
+    const formAdd = minha ? `
+      <div class="papel sug-busca">
+        <b class="add-tit">colocar na minha estante</b>
+        <div class="segmento" role="radiogroup" aria-label="Tipo">
+          <label><input type="radio" name="sug-tipo" value="livro"${ehLivro ? " checked" : ""}><span>📖 livro</span></label>
+          <label><input type="radio" name="sug-tipo" value="filme"${ehLivro ? "" : " checked"}><span>📀 filme / DVD</span></label>
+        </div>
+        <label class="campo largo" for="busca-sug">${ehLivro ? "procure pelo nome ou autora" : "procure o filme pelo nome"}
+          <input id="busca-sug" type="search" autocomplete="off" placeholder="${ehLivro ? "ex.: jogos vorazes, clarice…" : "ex.: jogos mortais, amélie…"}">
+        </label>
+        <div id="sug-resultados"></div>
+        <div id="sug-escolha">${escolhaHTML()}</div>
+        ${!sugEscolha && !sugManual ? `<button class="perfis-link sug-manual" type="button" data-sug-manual>não achou? preencher à mão</button>` : ""}
+        <p class="sug-fonte">${ehLivro ? "dados do Open Library" : "dados do TMDB (este site usa a API do TMDB, mas não tem aval nem certificação do TMDB)"}</p>
+      </div>` : "";
+    const ordem = [...membros].sort((a, b) => (EU && a.id === EU.id ? -1 : EU && b.id === EU.id ? 1 : 0));
+    return `
+      ${cab("Estantes", "o que tem na estante de cada uma?")}
+      <section class="bloco colado">
+        <div class="papel sorteio">
+          <div class="mes-nav-livro sort-nav">
+            <button class="seta" type="button" data-mes-sorteio="-1" aria-label="Mês anterior">‹</button>
+            <span class="sub">sorteio de ${mesNome} <small>${sa}</small></span>
+            <button class="seta" type="button" data-mes-sorteio="1" aria-label="Próximo mês">›</button>
+          </div>
+          <p class="sort-explica">Cada uma escolhe <b>1 livro</b> e <b>1 filme</b> da própria estante para concorrer. Quando todas tiverem indicado, alguém toca em sortear.</p>
+          <div class="sort-cols">${coluna("livro")}${coluna("filme")}</div>
+        </div>
+      </section>
+      <section class="bloco">${rot("de cada uma", "Estantes", "Toque no nome para ver a estante de cada amiga. Gostou de algo? Marque com o coração.")}
+        <div class="donas" role="tablist">${ordem.map(m => `<button class="dona${m.id === estDona ? " on" : ""}" type="button" data-dona="${esc(m.id)}" role="tab" aria-selected="${m.id === estDona}">${avatar(m.nome, "mini", m.icone)}<span>${EU && m.id === EU.id ? "minha" : esc(m.nome)}</span><small>${todas.filter(x => x.sugerido_por === m.id).length}</small></button>`).join("")}</div>
+        <div class="estante">
+          <h3 class="est-tit">${minha ? "minha estante" : `estante ${daDe(nome(estDona))}`}</h3>
+          ${prateleira("livro")}${prateleira("filme")}
+        </div>
+        ${formAdd}
+        ${!EU ? `<p class="vazio-msg">Entre no seu perfil para montar a sua estante.</p>` : ""}
+      </section>`;
+  }
+
+  // ---------- regras ----------
+  function regras() {
+    return `
+      ${volta}
+      <section class="bloco">
+        <div class="papel manifesto">
+          <span class="grampo" aria-hidden="true"></span>
+          <h3>MANIFESTO DO TELINHAS</h3>
+          <ol>${C.regras.map(([t, d]) => `<li><div><b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("")}</ol>
+          <div class="casos" aria-label="Como fica cada caso">
+            <div><b>Duas aniversariantes no mês</b><span class="chips"><span class="c-esc">escolha 1</span><span class="c-esc">escolha 2</span></span></div>
+            <div><b>Uma aniversariante no mês</b><span class="chips"><span class="c-esc">escolha dela</span><span class="c-vot">votação</span></span></div>
+            <div><b>Toda votação</b><span class="muted">pelo menos 1 opção de fora dos EUA</span></div>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  // ---------- aniversários ----------
+  async function aniversarios() {
+    const membros = await DB.membros();
+    const DIAS_SEMANA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+    const CORES = ["petroleo", "cereja", "mostarda", "oliva", "rosa"];
+    // próxima vez que o aniversário acontece (este ano ou o que vem)
+    const proximo = m => {
+      let d = new Date(hoje.getFullYear(), m.mes_aniversario - 1, m.dia_aniversario || 1);
+      if (d < hoje) d = new Date(hoje.getFullYear() + 1, m.mes_aniversario - 1, m.dia_aniversario || 1);
+      return d;
+    };
+    const lista = membros.filter(m => m.mes_aniversario)
+      .map(m => ({ m, d: proximo(m) })).sort((a, b) => a.d - b.d);
+    const porMes = {};
+    lista.forEach(x => { porMes[x.m.mes_aniversario] = (porMes[x.m.mes_aniversario] || 0) + 1; });
+    const linhas = lista.map(({ m, d }, i) => {
+      const falta = Math.round((d - hoje) / DIA);
+      const conta = falta === 0 ? `<b>hoje!</b>` : `<b>${falta}</b><span>${falta === 1 ? "dia" : "dias"}</span>`;
+      const filme = porMes[m.mes_aniversario] >= 2 ? "escolhe um dos filmes do mês" : "escolhe um filme, o outro vai pra votação";
+      return `
+      <li class="ingresso c-${CORES[m.mes_aniversario % CORES.length]}${i === 0 ? " prox" : ""}">
+        <div class="canhoto"><span class="dd">${d.getDate()}</span><span class="mm">${MES3[d.getMonth()]}</span></div>
+        <div class="miolo">
+          <span class="nm">${esc(m.nome)}</span>
+          <span class="ds">${DIAS_SEMANA[d.getDay()]} · ${d.getFullYear()}</span>
+          <span class="fl">${filme}</span>
+        </div>
+        <div class="falta">${conta}</div>
+        ${i === 0 ? `<span class="carimbo-prox">a próxima!</span>` : ""}
+      </li>`;
+    }).join("");
+    return `
+      ${volta}
+      <section class="bloco">
+        <ol class="lista-aniv">${linhas}</ol>
+        <form class="papel meu-mes" id="form-mes">
+          <b>${EU ? `Meu aniversário (${esc(EU.nome)})` : "Entre para marcar o seu aniversário"}</b>
+          <span class="dia-mes">
+            <select id="dia-sel" aria-label="dia" ${EU ? "" : "disabled"}><option value="">dia</option>${Array.from({ length: 31 }, (_, i) => `<option${EU && EU.dia_aniversario === i + 1 ? " selected" : ""}>${i + 1}</option>`).join("")}</select>
+            <select id="mes-sel" aria-label="mês" ${EU ? "" : "disabled"}><option value="">mês</option>${MESES.map((m, i) => `<option value="${i + 1}"${EU && EU.mes_aniversario === i + 1 ? " selected" : ""}>${m}</option>`).join("")}</select>
+          </span>
+          <button class="btn cheio mini" type="submit" ${EU ? "" : "disabled"}>Salvar</button>
+        </form>
+      </section>`;
+  }
+
+  // ---------- roteador ----------
+  const VIEWS = { inicio: capa, programacao, filmes, livros, estantes, sugestoes: estantes, regras, aniversarios };
+  async function mostrar() {
+    const id = location.hash.slice(1);
+    const view = VIEWS[id] ? id : "inicio";
+    const s = await DB.sessao(); EU = s.membro || null;
+    atualizarConta(s);
+    try { app.innerHTML = await VIEWS[view](); }
+    catch (e) { app.innerHTML = `<div class="pagina">${cab("Ops", "")}<p class="vazio-msg">Não consegui carregar os dados: ${esc(e.message)}</p></div>`; }
+    if (view !== "inicio") app.innerHTML = `<div class="pagina">${app.innerHTML}</div>`;
+    document.querySelectorAll(".topo .pilula[href]").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + view ? "page" : "false"));
+    document.title = view === "inicio" ? "Telinhas" : "Telinhas · " + ({ programacao: "Programação", filmes: "Filmes", livros: "Livros", regras: "Regras", aniversarios: "Aniversários", estantes: "Estantes", sugestoes: "Estantes" })[view];
+  }
+  window.addEventListener("hashchange", () => { mostrar().then(() => window.scrollTo(0, 0)); });
+
+  // ---------- conta ----------
+  // cor fixa de cada perfil (pelo nome, para não mudar quando entra gente nova)
+  const corDe = nome => { const k = String(nome).toLowerCase(), fixas = (C.perfis && C.perfis.cores) || {}; if (fixas[k]) return fixas[k]; const cs = (C.perfis && C.perfis.outras) || ["#C8323C"]; let h = 0; for (const c of String(nome).toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return cs[h % cs.length]; };
+  const ehFoto = ic => /^(https:|blob:)/.test(String(ic));
+  const iconeSrc = ic => ehFoto(ic) ? esc(ic) : `fotos/adesivos/${String(ic).replace(/[^a-z0-9-]/gi, "")}.png`;
+  const avatar = (nome, cls = "", icone = "") => `<span class="av ${cls}${icone ? (ehFoto(icone) ? " com-foto" : " com-icone") : ""}" style="--c:${corDe(nome)}" aria-hidden="true">${icone ? `<img src="${iconeSrc(icone)}" alt="">` : esc(String(nome).trim().charAt(0).toLowerCase())}</span>`;
+
+  function atualizarConta(s) {
+    const b = $("#conta");
+    b.innerHTML = s.membro ? `${avatar(s.membro.nome, "mini", s.membro.icone)}<span>${esc(s.membro.nome.toLowerCase())}</span>` : "entrar";
+    b.setAttribute("aria-label", s.membro ? `Perfil de ${s.membro.nome}. Trocar de perfil` : "Entrar no seu perfil");
+  }
+  $("#conta").addEventListener("click", () => abrirPerfis());
+
+  // ---------- perfis: "quem está lendo?" ----------
+  const P = $("#perfis");
+  let perfilAberto = null;
+  function fecharPerfis() { P.hidden = true; document.body.classList.remove("sem-rolar"); perfilAberto = null; }
+  async function abrirPerfis(id = null) {
+    perfilAberto = id;
+    const lista = await DB.perfis();
+    const p = id && lista.find(x => x.id === id);
+    const meu = p && EU && EU.id === p.id;
+    P.innerHTML = meu ? `
+      <div class="perfis-caixa">
+        <button class="perfis-x" type="button" data-perfis="fechar" aria-label="Fechar">✕</button>
+        ${avatar(p.nome, "grande", p.icone)}
+        <h2>oi, ${esc(p.nome.toLowerCase())}!</h2>
+        <label class="btn mandar-foto">📷 mandar uma foto<input type="file" accept="image/*" id="foto-perfil" hidden></label>
+        <p class="perfis-sub">ou escolha um adesivo</p>
+        <div class="icones" role="radiogroup" aria-label="Ícone do perfil">
+          <button class="icone${p.icone ? "" : " on"}" type="button" data-icone="" aria-label="Só a inicial" style="--c:${corDe(p.nome)}"><span>${esc(p.nome.charAt(0).toLowerCase())}</span></button>
+          ${((C.perfis && C.perfis.icones) || []).map(ic => `<button class="icone${p.icone === ic ? " on" : ""}" type="button" data-icone="${esc(ic)}" aria-label="${esc(ic.replace(/-/g, " "))}" style="--c:${corDe(p.nome)}"><img src="${iconeSrc(ic)}" alt="" loading="lazy"></button>`).join("")}
+        </div>
+        <button class="btn cheio" type="button" data-perfis="fechar">Pronto</button>
+        <button class="perfis-link" type="button" data-perfis="lista">← outros perfis</button>
+      </div>` : p ? `
+      <div class="perfis-caixa">
+        <button class="perfis-x" type="button" data-perfis="fechar" aria-label="Fechar">✕</button>
+        ${avatar(p.nome, "grande", p.icone)}
+        <h2>oi, ${esc(p.nome.toLowerCase())}!</h2>
+        <form class="perfis-form" id="form-perfil" data-id="${esc(p.id)}" data-novo="${p.tem_senha ? "" : "1"}">
+          ${p.tem_senha ? `
+            <label class="campo">sua senha<input name="senha" type="password" autocomplete="current-password" required></label>
+            <button class="btn cheio" type="submit">Entrar</button>` : `
+            <p class="perfis-dica">Primeira vez por aqui? Crie uma senha só sua, com pelo menos 6 letras ou números.</p>
+            <label class="campo">nova senha<input name="senha" type="password" minlength="6" autocomplete="new-password" required></label>
+            <label class="campo">repita a senha<input name="senha2" type="password" minlength="6" autocomplete="new-password" required></label>
+            <button class="btn cheio" type="submit">Criar senha e entrar</button>`}
+          <p class="erro" id="perfil-erro" hidden></p>
+        </form>
+        <button class="perfis-link" type="button" data-perfis="lista">← outros perfis</button>
+      </div>` : `
+      <div class="perfis-caixa">
+        <button class="perfis-x" type="button" data-perfis="fechar" aria-label="Fechar">✕</button>
+        <h2 class="perfis-tit">quem está aí?</h2>
+        <div class="perfis-grade">${lista.map(m => `
+          <button class="perfil${EU && EU.id === m.id ? " atual" : ""}" type="button" data-perfil="${esc(m.id)}">
+            ${avatar(m.nome, "", m.icone)}<b>${esc(m.nome.toLowerCase())}</b><small>${EU && EU.id === m.id ? "trocar ícone" : m.tem_senha ? "" : "criar senha"}</small>
+          </button>`).join("")}
+        </div>
+        ${EU ? `<button class="perfis-link" type="button" data-perfis="sair">sair do perfil</button>`
+             : `<button class="perfis-link" type="button" data-perfis="espiar">só quero dar uma olhada</button>`}
+      </div>`;
+    P.hidden = false; document.body.classList.add("sem-rolar");
+    const foco = P.querySelector("input") || P.querySelector(".perfil");
+    if (foco) foco.focus();
+  }
+  P.addEventListener("click", async e => {
+    if (e.target === P) return fecharPerfis();
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.perfil) return abrirPerfis(b.dataset.perfil);
+    if ("icone" in b.dataset) {
+      try { await DB.meuIcone(b.dataset.icone); } catch (err) { return aviso(err.message); }
+      await mostrar(); return abrirPerfis(EU && EU.id);
+    }
+    const acao = b.dataset.perfis;
+    if (acao === "lista") abrirPerfis();
+    else if (acao === "fechar" || acao === "espiar") { try { sessionStorage.setItem("telinhas-espiar", "1"); } catch (_) {} fecharPerfis(); }
+    else if (acao === "sair") { await DB.sair(); fecharPerfis(); aviso("Você saiu do perfil."); mostrar(); }
+  });
+  P.addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target, erro = $("#perfil-erro"), d = Object.fromEntries(new FormData(f));
+    const mostraErro = m => { erro.textContent = m; erro.hidden = false; };
+    if (f.dataset.novo && d.senha !== d.senha2) return mostraErro("As duas senhas não estão iguais.");
+    const btn = f.querySelector("button[type=submit]"); btn.disabled = true;
+    try {
+      const novo = !!f.dataset.novo;
+      if (novo) await DB.criarSenha(f.dataset.id, d.senha);
+      else await DB.entrarPerfil(f.dataset.id, d.senha);
+      fecharPerfis(); await mostrar();
+      if (novo && EU) abrirPerfis(EU.id);
+      else aviso(`Oi, ${EU ? EU.nome.toLowerCase() : ""}! ♡`);
+    } catch (err) { mostraErro(err.message); btn.disabled = false; }
+  });
+  // foto: corta no meio, deixa quadrada e pequena antes de mandar
+  function reduzirFoto(arquivo, lado = 320) {
+    return new Promise((ok, falha) => {
+      const img = new Image(), url = URL.createObjectURL(arquivo);
+      img.onload = () => {
+        const s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas");
+        c.width = c.height = lado;
+        c.getContext("2d").drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, lado, lado);
+        URL.revokeObjectURL(url);
+        c.toBlob(b => b ? ok(b) : falha(new Error("Não consegui ler essa foto.")), "image/jpeg", 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); falha(new Error("Esse arquivo não parece uma foto. Tenta outra?")); };
+      img.src = url;
+    });
+  }
+  P.addEventListener("change", async e => {
+    if (e.target.id !== "foto-perfil" || !e.target.files[0]) return;
+    const rot = e.target.closest("label"); rot.classList.add("enviando"); rot.firstChild.textContent = "enviando…";
+    try { await DB.minhaFoto(await reduzirFoto(e.target.files[0])); await mostrar(); abrirPerfis(EU && EU.id); aviso("Foto nova! ♡"); }
+    catch (err) { aviso(err.message); rot.classList.remove("enviando"); rot.firstChild.textContent = "📷 mandar uma foto"; }
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !P.hidden) { try { sessionStorage.setItem("telinhas-espiar", "1"); } catch (_) {} fecharPerfis(); } });
+
+  // ---------- modo demonstração ----------
+  if (DB.demo) $("#demo").hidden = false;
+
+  // ---------- pôster grande (toque para abrir, toque fora ou ✕ para fechar) ----------
+  function abrirPoster(src) {
+    const z = document.createElement("div");
+    z.className = "zoom";
+    z.setAttribute("role", "dialog");
+    z.setAttribute("aria-label", "Pôster");
+    z.innerHTML = `<img src="${esc(src)}" alt=""><button class="fechar" type="button" aria-label="Fechar">✕</button>`;
+    const fechar = () => { z.classList.remove("aberto"); setTimeout(() => z.remove(), 200); document.removeEventListener("keydown", esc_); };
+    const esc_ = e => { if (e.key === "Escape") fechar(); };
+    z.addEventListener("click", e => { if (e.target.tagName !== "IMG") fechar(); });
+    document.addEventListener("keydown", esc_);
+    document.body.appendChild(z);
+    requestAnimationFrame(() => z.classList.add("aberto"));
+    z.querySelector(".fechar").focus();
+  }
+  app.addEventListener("click", e => { const z = e.target.closest("[data-zoom]"); if (z) abrirPoster(z.dataset.zoom); });
+  app.addEventListener("keydown", e => { const z = e.target.closest("[data-zoom]"); if (z && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrirPoster(z.dataset.zoom); } });
+
+  // ---------- ações nas páginas ----------
+  app.addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.hasAttribute("data-virar")) { t.classList.toggle("virado"); return; }
+    if (t.dataset.checkin) {
+      const atual = t.getAttribute("aria-pressed") === "true", vai = t.dataset.vai === "1";
+      if (!EU) return aviso("Entre no seu perfil para fazer o check-in.");
+      return tenta(() => DB.meuCheckin(t.dataset.checkin, atual ? null : vai), atual ? "Check-in retirado." : vai ? "Boa leitura! 📖" : "Tudo bem, fica pro próximo ♡");
+    }
+    if (t.dataset.quero) return tenta(() => DB.alternarQuero(Number(t.dataset.quero)), "");
+    if (t.dataset.apagarSug) {
+      if (t.dataset.confirma) return tenta(() => DB.apagarSugestao(Number(t.dataset.apagarSug)), "Sugestão apagada.");
+      t.dataset.confirma = "1"; t.textContent = "toque de novo para apagar"; return;
+    }
+    if (t.dataset.dona) { estDona = t.dataset.dona; sugEscolha = null; sugManual = false; return mostrar(); }
+    if (t.dataset.mesSorteio) {
+      const [a, m] = sortMes.split("-").map(Number), n = new Date(a, m - 1 + Number(t.dataset.mesSorteio), 1);
+      sortMes = chaveMes(n.getFullYear(), n.getMonth() + 1); return mostrar();
+    }
+    if (t.dataset.indicar) {
+      const atual = t.getAttribute("aria-pressed") === "true";
+      return tenta(() => DB.indicar(sortMes, t.dataset.tipo, atual ? null : Number(t.dataset.indicar)), atual ? "Indicação retirada." : `Indicado para ${nomeMes(sortMes)}! ⭐`);
+    }
+    if (t.dataset.sortear) return sortearAnimado(t.dataset.sortear, t);
+    if (t.dataset.desfazerSorteio) {
+      if (t.dataset.confirma) return tenta(() => DB.desfazerSorteio(sortMes, t.dataset.desfazerSorteio), "Sorteio desfeito.");
+      t.dataset.confirma = "1"; t.textContent = "toque de novo para desfazer"; return;
+    }
+    if (t.dataset.sugPick) return escolherSug(Number(t.dataset.sugPick));
+    if (t.hasAttribute("data-sug-manual")) { sugManual = true; sugEscolha = null; $("#sug-escolha").innerHTML = escolhaHTML(); t.remove(); const c = $("#form-sugestao input"); if (c) c.focus(); return; }
+    if (t.hasAttribute("data-sug-cancelar")) { sugManual = false; sugEscolha = null; return mostrar(); }
+    if (t.hasAttribute("data-spoiler")) { t.nextElementSibling.classList.remove("escondido"); t.remove(); return; }
+    if (t.dataset.rsvp) {
+      const atual = t.getAttribute("aria-pressed") === "true";
+      tenta(() => DB.presenca(Number(t.dataset.rsvp), atual ? null : t.dataset.status), atual ? "Presença retirada." : "Presença marcada.");
+    } else if (t.dataset.votar) {
+      const ids = [...app.querySelectorAll("[data-votar]")].map(b => Number(b.dataset.votar));
+      tenta(() => DB.votar(Number(t.dataset.votar), ids), t.getAttribute("aria-pressed") === "true" ? "Voto retirado." : "Voto registrado.");
+    } else if (t.dataset.apagarEvento) {
+      if (t.dataset.confirma) tenta(() => DB.apagarEvento(Number(t.dataset.apagarEvento)), "Evento apagado.");
+      else { t.dataset.confirma = "1"; t.textContent = "toque de novo para apagar"; }
+    } else if (t.dataset.apagarFilme) {
+      if (t.dataset.confirma) tenta(() => DB.apagarFilme(Number(t.dataset.apagarFilme)), "Filme tirado do mural.");
+      else { t.dataset.confirma = "1"; t.textContent = "confirmar"; }
+    } else if (t.dataset.mesLivro) {
+      const [a, m] = (livroVer || C.livro.inicio.slice(0, 7)).split("-").map(Number);
+      const n = new Date(a, m - 1 + Number(t.dataset.mesLivro), 1);
+      const k = chaveMes(n.getFullYear(), n.getMonth() + 1);
+      if (k < C.livro.inicio.slice(0, 7)) return;
+      livroVer = k;
+      mostrar();
+    } else if (t.dataset.mesFilme) {
+      const [a, m] = (filmesVer || C.filmesMes).split("-").map(Number);
+      const n = new Date(a, m - 1 + Number(t.dataset.mesFilme), 1);
+      filmesVer = chaveMes(n.getFullYear(), n.getMonth() + 1);
+      mostrar();
+    } else if (t.dataset.cal) {
+      const n = new Date(calVer.ano, calVer.mes + Number(t.dataset.cal), 1);
+      calVer = { ano: n.getFullYear(), mes: n.getMonth() };
+      $("#cal").innerHTML = calMiolo();
+    }
+  });
+  app.addEventListener("change", e => {
+    if (e.target.name === "sug-tipo") { sugTipo = e.target.value; sugResultados = []; sugEscolha = null; sugManual = false; return mostrar(); }
+    if (e.target.id !== "pais-sel") return;
+    const v = e.target.value, chip = $("#fora-chip"), outro = $("#pais-outro");
+    outro.hidden = v !== "outro"; outro.required = v === "outro";
+    chip.hidden = !v;
+    chip.className = "fora-chip" + (v && v !== "EUA" ? " fora" : "");
+    chip.textContent = v === "EUA" ? "dos EUA" : "fora dos EUA ✓";
+  });
+  app.addEventListener("input", e => {
+    if (e.target.id === "cap-range") $("#cap-out").textContent = e.target.value;
+    if (e.target.id === "busca-sug") { clearTimeout(sugTimer); const q = e.target.value; sugTimer = setTimeout(() => buscarSug(q), 350); }
+  });
+
+  app.addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target, d = Object.fromEntries(new FormData(f));
+    if (f.id === "form-evento") {
+      if (!EU) return aviso("Entre na sua conta para criar eventos.");
+      tenta(() => DB.novoEvento({ data: d.data, tipo: d.tipo, titulo: d.titulo.trim(), local: d.local.trim(), descricao: d.descricao.trim() }), "Evento salvo.");
+    } else if (f.id === "form-filme") {
+      const pais = (d.pais === "outro" ? (d.pais_outro || "") : d.pais).trim();
+      if (!pais) return aviso("Escolha o país do filme.");
+      tenta(() => DB.novoFilme({ mes: filmesVer || C.filmesMes, titulo: d.titulo.trim(), titulo_br: d.titulo_br.trim(), ano: d.ano ? Number(d.ano) : null, pais, diretor: d.diretor.trim(), poster_url: d.poster_url.trim(), streaming: d.streaming.trim(), drive_url: d.drive_url.trim(), trailer_url: d.trailer_url.trim(), sinopse: (d.sinopse || "").trim(), genero: (d.genero || "").trim(), tipo: d.tipo, fora_dos_eua: pais !== "EUA" }), "Filme no mural!");
+    } else if (f.classList.contains("form-edita-filme")) {
+      tenta(() => DB.editarFilme(Number(f.dataset.id), { genero: d.genero.trim(), sinopse: d.sinopse.trim(), poster_url: d.poster_url.trim(), streaming: d.streaming.trim(), drive_url: d.drive_url.trim(), trailer_url: d.trailer_url.trim() }), "Filme atualizado.");
+    } else if (f.classList.contains("form-avaliar")) {
+      const n = Number((f.querySelector("input[name=estrelas]:checked") || {}).value || 0);
+      if (!n) return aviso("Escolha de 1 a 5 estrelas.");
+      tenta(() => DB.avaliar(f.dataset.tipo, f.dataset.item, n, (d.texto || "").trim(), !!d.spoiler, d.vis !== "secreta"), d.vis === "secreta" ? "Review secreta salva 🔒" : "Avaliação salva ♡");
+    } else if (f.id === "form-sugestao") {
+      const base = sugEscolha
+        ? { titulo: sugEscolha.titulo, titulo_original: sugEscolha.titulo_original || "", autor: sugEscolha.autor || "", ano: sugEscolha.ano || null, capa_url: sugEscolha.capa_url || "", sinopse: sugEscolha.sinopse || "", pais: sugEscolha.pais || "", genero: sugEscolha.genero || "", fonte: sugTipo === "livro" ? "openlibrary" : "tmdb", fonte_id: sugEscolha.id || null }
+        : { titulo: (d.titulo || "").trim(), autor: (d.autor || "").trim(), ano: d.ano ? Number(d.ano) : null, pais: (d.pais || "").trim(), capa_url: (d.capa_url || "").trim(), fonte: "manual", fonte_id: null };
+      if (!base.titulo) return aviso("Escreva o título.");
+      tenta(async () => { await DB.sugerir({ tipo: sugTipo, ...base, nota: (d.nota || "").trim() }); sugEscolha = null; sugManual = false; }, "Na estante! ♡");
+    } else if (f.id === "form-cap") {
+      tenta(() => DB.meuCapitulo(C.livro.id, Number($("#cap-range").value)), "Capítulo salvo.");
+    } else if (f.id === "form-mes") {
+      const d = $("#dia-sel").value, mm = $("#mes-sel").value; if (!d || !mm) return aviso("Escolha o dia e o mês.");
+      tenta(() => DB.meuMes(Number(mm), Number(d)), "Aniversário salvo.");
+    }
+  });
+
+  if (C.imagens.fundo) document.body.style.setProperty("--fundo-img", `url("${C.imagens.fundo.replace(/"/g, "")}")`);
+  mostrar().then(() => {
+    let espiou = false; try { espiou = sessionStorage.getItem("telinhas-espiar") === "1"; } catch (_) {}
+    if (!EU && !espiou) abrirPerfis();
+  });
+})();

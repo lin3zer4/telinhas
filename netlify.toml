@@ -1,0 +1,8 @@
+# Netlify: o site é estático, não precisa de build.
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"   # pede para o Google não listar o site

@@ -695,10 +695,22 @@
   const nomePais = cod => { if (cod === "US") return "EUA"; try { return new Intl.DisplayNames(["pt-BR"], { type: "region" }).of(cod); } catch (_) { return cod; } };
   const CORES_SUG = [["#1F4E5F","#E9A93B"],["#C8323C","#FBF4EA"],["#E9A93B","#1F4E5F"],["#8F9258","#FBF4EA"],["#E07BA8","#2A211C"]];
 
+  // capa do Open Library direto do archive.org (o covers.openlibrary.org às vezes leva 20 s); se falhar, volta para o original
+  const capaSrc = u => {
+    const m = /^https:\/\/covers\.openlibrary\.org\/b\/id\/(\d+)-([SML])\.jpg$/.exec(String(u || ""));
+    if (!m) return `src="${esc(u)}"`;
+    const id = Number(m[1]), t = m[2];
+    let rapida;
+    if (id >= 8000000) { const p = String(id).padStart(10, "0"); rapida = `https://archive.org/download/${t.toLowerCase()}_covers_${p.slice(0, 4)}/${t.toLowerCase()}_covers_${p.slice(0, 4)}_${p.slice(4, 6)}.zip/${p}-${t}.jpg`; }
+    else { const g = Math.floor(id / 10000); rapida = `https://archive.org/download/olcovers${g}/olcovers${g}-${t}.zip/${id}-${t}.jpg`; }
+    return `src="${esc(rapida)}" data-alt="${esc(u)}"`;
+  };
+  document.addEventListener("error", e => { const i = e.target; if (i && i.tagName === "IMG" && i.dataset.alt && !i.dataset.trocou) { i.dataset.trocou = "1"; i.src = i.dataset.alt; } }, true);
+
   function capaSug(s, i, cls = "") {
     const [bg, fg] = CORES_SUG[i % CORES_SUG.length];
     return s.capa_url
-      ? `<img class="${cls}" src="${esc(s.capa_url)}" alt="" loading="lazy" style="background:${bg}">`
+      ? `<img class="${cls}" ${capaSrc(s.capa_url)} alt="" loading="lazy" style="background:${bg}">`
       : `<div class="ph ${cls}" style="background:${bg};color:${fg}"><span>${esc(s.titulo)}</span></div>`;
   }
 
@@ -907,7 +919,7 @@
       const lombadas = daPagina.map(x => {
         const h = hashT(x.titulo), [bg, fg] = CORES_SUG[h % CORES_SUG.length], indicado = ind === x.id;
         return `<button class="lombada l-capa${indicado ? " indicado" : ""}${estAberto === x.id ? " aberta" : ""}" type="button" data-lombada="${x.id}" style="--bg:${bg};--fg:${fg}" aria-label="${esc(x.titulo)}" aria-expanded="${estAberto === x.id}">
-          <span class="e-capa"><span class="e-ph">${esc(x.titulo)}</span>${x.capa_url ? `<img class="fade" src="${esc(x.capa_url)}" alt="" loading="lazy">` : ""}</span>
+          <span class="e-capa"><span class="e-ph">${esc(x.titulo)}</span>${x.capa_url ? `<img class="fade" ${capaSrc(x.capa_url)} alt="" loading="lazy">` : ""}</span>
           ${indicado ? `<span class="l-estrela">${IC.estrelaCheia}</span>` : ""}
         </button>`;
       }).join("");
@@ -975,9 +987,9 @@
         <a class="lnk-sug" href="#estantes">indicar pela minha estante →</a>
       </section>`;
     return `
-      ${cab("Estantes", "toque no nome para ver a estante de cada uma. gostou de algo? marque com o coração.")}
+      ${cab("Estantes", "a estante de cada uma")}
       <section class="bloco colado">
-        <div class="donas" role="tablist">${ordem.map(m => `<button class="dona${m.id === estDona ? " on" : ""}" type="button" data-dona="${esc(m.id)}" role="tab" aria-selected="${m.id === estDona}">${avatar(m.nome, "mini", m.icone)}<span>${EU && m.id === EU.id ? "minha" : esc(m.nome)}</span><small>${todas.filter(x => x.sugerido_por === m.id).length}</small></button>`).join("")}</div>
+        <div class="donas" role="tablist">${ordem.map(m => `<button class="dona${m.id === estDona ? " on" : ""}" type="button" data-dona="${esc(m.id)}" role="tab" aria-selected="${m.id === estDona}">${avatar(m.nome, "dona-av", m.icone)}<span>${EU && m.id === EU.id ? "eu" : esc(m.nome)}</span></button>`).join("")}</div>
         <div class="estante">
           <div class="est-topo">
             <h3 class="est-tit">${minha ? "minha estante" : `estante ${daDe(nome(estDona))}`}</h3>

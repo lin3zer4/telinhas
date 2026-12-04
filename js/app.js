@@ -674,7 +674,7 @@
   function capaSug(s, i, cls = "") {
     const [bg, fg] = CORES_SUG[i % CORES_SUG.length];
     return s.capa_url
-      ? `<img class="${cls}" src="${esc(s.capa_url)}" alt="" loading="lazy">`
+      ? `<img class="${cls}" src="${esc(s.capa_url)}" alt="" loading="lazy" style="background:${bg}">`
       : `<div class="ph ${cls}" style="background:${bg};color:${fg}"><span>${esc(s.titulo)}</span></div>`;
   }
 
@@ -883,7 +883,7 @@
       const lombadas = daPagina.map(x => {
         const h = hashT(x.titulo), [bg, fg] = CORES_SUG[h % CORES_SUG.length], indicado = ind === x.id;
         return `<button class="lombada l-capa${indicado ? " indicado" : ""}${estAberto === x.id ? " aberta" : ""}" type="button" data-lombada="${x.id}" style="--bg:${bg};--fg:${fg}" aria-label="${esc(x.titulo)}" aria-expanded="${estAberto === x.id}">
-          <span class="e-capa">${x.capa_url ? `<img src="${esc(x.capa_url)}" alt="" loading="lazy">` : `<span class="e-ph">${esc(x.titulo)}</span>`}</span>
+          <span class="e-capa"><span class="e-ph">${esc(x.titulo)}</span>${x.capa_url ? `<img class="fade" src="${esc(x.capa_url)}" alt="" loading="lazy">` : ""}</span>
           ${indicado ? `<span class="l-estrela">${IC.estrelaCheia}</span>` : ""}
         </button>`;
       }).join("");
@@ -1036,6 +1036,9 @@
         </form>
       </section>`;
   }
+
+  // capas que vêm de fora (Open Library pode demorar): mostra o título colorido até a imagem chegar
+  document.addEventListener("load", e => { const i = e.target; if (i && i.classList && i.classList.contains("fade")) i.classList.add("ok"); }, true);
 
   // ---------- roteador ----------
   const VIEWS = { inicio: capa, programacao, filmes, livros, estantes: () => estantes(), sugestoes: () => estantes(), sorteio: () => estantes("sorteio"), regras, aniversarios };

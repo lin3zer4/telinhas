@@ -955,3 +955,4 @@ img.gorro{transform:scaleX(-1) rotate(-14deg);left:-.2em}
 .sort-lnk:hover{color:var(--cereja)}
 .sort-pular{display:block;align-self:flex-start;text-align:left;margin:2px 0 8px}
 .sort-pulei{font-size:.8rem;color:var(--tinta-suave);margin:2px 0 8px}
+.creditos{text-align:center;font-size:.68rem;letter-spacing:.02em;color:var(--creme);opacity:.55;margin:-6px auto 18px;max-width:90%}

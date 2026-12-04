@@ -35,7 +35,7 @@ window.TELINHAS = {
   // o site mostra a imagem de sempre no lugar, então dá para ir colocando aos poucos.
   tema: {
     nome: "natal",
-    lema: "telas, linhas e rabanadas!",
+    lema: "telas, linhas e boas festas!",
     rodape: "boas festas! · telinhas · clube de livro e filme",
     fundo: "fotos/natal/fundo-xadrez.jpg",     // fundo xadrez no lugar do papel kraft
     guirlanda: "fotos/natal/guirlanda.png",    // guirlanda pendurada no topo

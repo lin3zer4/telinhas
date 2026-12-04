@@ -614,6 +614,22 @@
   }
 
 
+  // ícones vetoriais (traço, herdam a cor do texto)
+  const ic = (d, extra = "") => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"${extra}>${d}</svg>`;
+  const IC = {
+    livro: ic(`<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>`),
+    filme: ic(`<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M7.5 5v14M16.5 5v14M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4"/>`),
+    busca: ic(`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>`),
+    mais: ic(`<path d="M12 5v14M5 12h14"/>`),
+    fechar: ic(`<path d="M6 6l12 12M18 6L6 18"/>`),
+    lapis: ic(`<path d="M15.5 4.5l4 4L8 20H4v-4z"/><path d="M13.5 6.5l4 4"/>`),
+    dado: ic(`<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor"/>`),
+    estrela: ic(`<path d="M12 3.8l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.4l-5.1 2.8 1.1-5.6-4.2-3.9 5.7-.7z"/>`),
+    estrelaCheia: ic(`<path d="M12 3.8l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.4l-5.1 2.8 1.1-5.6-4.2-3.9 5.7-.7z" fill="currentColor"/>`),
+    check: ic(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`),
+    pular: ic(`<path d="M5 12h12M13 7l5 5-5 5"/>`),
+  };
+
   // ---------- check-in do livro do mês ----------
   // Cada uma diz se vai participar da leitura daquele mês. Todo mundo vê.
   function checkinHTML(mes, titulo, lista, membros) {
@@ -631,8 +647,8 @@
         </div>
         <h3>${EU ? `${esc(EU.nome)}, você vai ler ${titulo ? `<em>${esc(titulo)}</em>` : "o livro de " + MESES[m - 1]} com a gente?` : `Quem vai ler ${titulo ? `<em>${esc(titulo)}</em>` : "o livro de " + MESES[m - 1]}?`}</h3>
         <div class="rsvp ck-botoes" role="group" aria-label="Seu check-in">
-          <button class="btn" type="button" data-checkin="${mes}" data-vai="1" aria-pressed="${!!meu && meu.vai}">📖 vou ler</button>
-          <button class="btn" type="button" data-checkin="${mes}" data-vai="0" aria-pressed="${!!meu && !meu.vai}">esse eu pulo</button>
+          <button class="btn" type="button" data-checkin="${mes}" data-vai="1" aria-pressed="${!!meu && meu.vai}">${IC.check}vou ler</button>
+          <button class="btn" type="button" data-checkin="${mes}" data-vai="0" aria-pressed="${!!meu && !meu.vai}">${IC.pular}esse eu pulo</button>
         </div>
         ${EU ? "" : `<p class="muted ck-dica">Entre no seu perfil para fazer o seu check-in.</p>`}
         <div class="ck-listas">
@@ -684,7 +700,7 @@
       <li><button type="button" data-sug-pick="${i}" role="option">
         ${capaSug(r, i, "mini")}
         <span class="sr-txt"><b>${esc(r.titulo)}</b>${r.titulo_original ? `<em>${esc(r.titulo_original)}</em>` : ""}<span>${esc([r.autor, r.ano].filter(Boolean).join(" · "))}</span></span>
-        <span class="sr-mais">+</span>
+        <span class="sr-mais">${IC.mais}</span>
       </button></li>`).join("")}</ul>`;
   }
 
@@ -733,7 +749,7 @@
     }
     return mesHoje();
   }
-  let sortMes = null, estDona = null, estDonaDe = null, estAberto = null, estPag = 0, estBusca = "", rePrateleira = null, estTimer = null;
+  let sortMes = null, estDona = null, estDonaDe = null, estAberto = null, estPag = 0, estBusca = "", rePrateleira = null, estTimer = null, estAdd = false;
   const nomeMes = key => MESES[Number(key.split("-")[1]) - 1];
 
   // a lombada ganha a cor média da capa (quando o site da capa deixa ler a imagem)
@@ -769,14 +785,14 @@
     const col = btn.closest(".sort-col"), roleta = col.querySelector(".sort-roleta");
     const titulos = [...col.querySelectorAll("[data-op-tit]")].map(li => li.dataset.opTit);
     btn.disabled = true;
-    let k = 0; const giro = setInterval(() => { roleta.textContent = "🎲 " + titulos[k++ % titulos.length]; }, 90);
+    let k = 0; const giro = setInterval(() => { roleta.textContent = titulos[k++ % titulos.length]; }, 90);
     try {
       const id = await DB.sortear(sortMes, tipo);
       await new Promise(r => setTimeout(r, 1400));
       clearInterval(giro);
       const x = (await DB.sugestoes()).find(s => s.id === id);
       await mostrar();
-      aviso(`🎉 Sorteado: ${x ? x.titulo : ""}`);
+      aviso(`Sorteado: ${x ? x.titulo : ""}!`);
     } catch (e) { clearInterval(giro); roleta.textContent = ""; btn.disabled = false; aviso(e.message); }
   }
 
@@ -795,7 +811,7 @@
     const coluna = (tipo) => {
       const ops = inds.filter(i => i.tipo === tipo && item(i.sugestao_id));
       const res = sorts.find(x => x.tipo === tipo);
-      const titulo = tipo === "livro" ? "📖 livro" : "🎬 filme";
+      const titulo = tipo === "livro" ? `${IC.livro}livro` : `${IC.filme}filme`;
       if (res && item(res.sugestao_id)) {
         const x = item(res.sugestao_id), dona = (inds.find(i => i.sugestao_id === x.id) || {}).membro_id || x.sugerido_por;
         return `
@@ -817,7 +833,7 @@
             : `<p class="sug-msg">ninguém indicou ainda</p>`}
           <div class="sort-roleta" aria-live="polite"></div>
           ${faltam.length ? `<p class="sort-faltam">faltam indicar: ${esc(faltam.join(", "))}</p>` : ""}
-          <button class="btn cheio" type="button" data-sortear="${tipo}" ${EU && ops.length ? "" : "disabled"}>🎲 sortear o ${tipo}</button>
+          <button class="btn cheio" type="button" data-sortear="${tipo}" ${EU && ops.length ? "" : "disabled"}>${IC.dado}sortear o ${tipo}</button>
         </div>`;
     };
 
@@ -841,7 +857,7 @@
         </div>`;
       if (!itens.length) return `
         <div class="prateleira vazia" id="prateleira">
-          <div class="prat-itens"><p class="prat-vazia">${minha ? `sua prateleira de ${livroOuDvd} está vazia. Coloque o primeiro aqui embaixo ♡` : `nenhum ${ehL ? "livro" : "DVD"} aqui ainda`}</p></div>
+          <div class="prat-itens"><p class="prat-vazia">${minha ? `sua prateleira de ${livroOuDvd} está vazia. Toque em adicionar para colocar o primeiro ♡` : `nenhum ${ehL ? "livro" : "DVD"} aqui ainda`}</p></div>
           <div class="tabua" aria-hidden="true"></div>
         </div>`;
       // capas enfileiradas, com paginação (livros e DVDs de frente)
@@ -852,7 +868,7 @@
         const h = hashT(x.titulo), [bg, fg] = CORES_SUG[h % CORES_SUG.length], indicado = ind === x.id;
         return `<button class="lombada l-capa${indicado ? " indicado" : ""}${estAberto === x.id ? " aberta" : ""}" type="button" data-lombada="${x.id}" style="--bg:${bg};--fg:${fg}" aria-label="${esc(x.titulo)}" aria-expanded="${estAberto === x.id}">
           <span class="e-capa">${x.capa_url ? `<img src="${esc(x.capa_url)}" alt="" loading="lazy">` : `<span class="e-ph">${esc(x.titulo)}</span>`}</span>
-          ${indicado ? `<span class="l-estrela" aria-hidden="true">★</span>` : ""}
+          ${indicado ? `<span class="l-estrela">${IC.estrelaCheia}</span>` : ""}
         </button>`;
       }).join("");
       const pag = paginas > 1 ? `<div class="est-pag">
@@ -872,7 +888,7 @@
               ${x.nota ? `<span class="est-nota">“${esc(x.nota)}”</span>` : ""}
               ${x.sinopse ? `<details class="sug-sin"><summary>sinopse</summary><p>${esc(x.sinopse)}</p></details>` : ""}
               <div class="est-acoes">
-                ${minha ? `<button class="btn mini" type="button" data-indicar="${x.id}" data-tipo="${tipo}" aria-pressed="${indicado}" ${jaSorteou ? "disabled" : ""}>${indicado ? "★ indicado" : `☆ indicar para ${mesNome}`}</button>`
+                ${minha ? `<button class="btn mini" type="button" data-indicar="${x.id}" data-tipo="${tipo}" aria-pressed="${indicado}" ${jaSorteou ? "disabled" : ""}>${indicado ? `${IC.estrelaCheia}indicado` : `${IC.estrela}indicar para ${mesNome}`}</button>`
                   : `<button class="voto" type="button" data-quero="${x.id}" aria-pressed="${!!euQuero}">${SVG.voto}${ehL ? "quero ler" : "quero ver"}${fs.length ? ` · ${fs.length}` : ""}</button>`}
                 ${minha ? `<button class="apagar" type="button" data-apagar-sug="${x.id}">tirar da estante</button>` : ""}
               </div>
@@ -892,15 +908,15 @@
     };
     rePrateleira = () => prateleira(sugTipo);
     const ehLivro = sugTipo === "livro";
-    const formAdd = minha ? `
-      <div class="papel sug-busca">
-        <b class="add-tit">${ehLivro ? "colocar um livro na estante" : "colocar um DVD na estante"}</b>
-        <label class="campo largo" for="busca-sug">${ehLivro ? "procure pelo nome ou autora" : "procure o filme pelo nome"}
-          <input id="busca-sug" type="search" autocomplete="off" placeholder="${ehLivro ? "ex.: jogos vorazes, clarice…" : "ex.: jogos mortais, amélie…"}">
+    const addPainel = minha && estAdd ? `
+      <div class="est-add-painel">
+        <div class="add-topo"><b class="add-tit">${ehLivro ? "adicionar um livro" : "adicionar um filme"}</b><button class="add-x" type="button" data-est-add aria-label="Fechar">${IC.fechar}</button></div>
+        <label class="add-busca" for="busca-sug">${IC.busca}
+          <input id="busca-sug" type="search" autocomplete="off" placeholder="${ehLivro ? "procure pelo nome ou autora (ex.: jogos vorazes)" : "procure pelo nome do filme (ex.: amélie)"}">
         </label>
         <div id="sug-resultados"></div>
         <div id="sug-escolha">${escolhaHTML()}</div>
-        ${!sugEscolha && !sugManual ? `<button class="perfis-link sug-manual" type="button" data-sug-manual>não achou? preencher à mão</button>` : ""}
+        ${!sugEscolha && !sugManual ? `<button class="add-manual" type="button" data-sug-manual>${IC.lapis}não achou? escrever à mão</button>` : ""}
         <p class="sug-fonte">${ehLivro ? "dados do Open Library" : "dados do TMDB (este site usa a API do TMDB, mas não tem aval nem certificação do TMDB)"}</p>
       </div>` : "";
     const ordem = [...membros].sort((a, b) => (EU && a.id === EU.id ? -1 : EU && b.id === EU.id ? 1 : 0));
@@ -922,16 +938,17 @@
         <div class="estante">
           <div class="est-topo">
             <h3 class="est-tit">${minha ? "minha estante" : `estante ${daDe(nome(estDona))}`}</h3>
+            ${minha ? `<button class="btn cheio est-add${estAdd ? " on" : ""}" type="button" data-est-add aria-expanded="${estAdd}">${IC.mais}adicionar</button>` : ""}
             <div class="switch" role="radiogroup" aria-label="Livros ou filmes">
-              <label><input type="radio" name="sug-tipo" value="livro"${ehLivro ? " checked" : ""}><span>📖 livros <small>${dele.filter(x => x.tipo === "livro").length}</small></span></label>
-              <label><input type="radio" name="sug-tipo" value="filme"${ehLivro ? "" : " checked"}><span>📀 filmes <small>${dele.filter(x => x.tipo === "filme").length}</small></span></label>
+              <label><input type="radio" name="sug-tipo" value="livro"${ehLivro ? " checked" : ""}><span>${IC.livro}livros <small>${dele.filter(x => x.tipo === "livro").length}</small></span></label>
+              <label><input type="radio" name="sug-tipo" value="filme"${ehLivro ? "" : " checked"}><span>${IC.filme}filmes <small>${dele.filter(x => x.tipo === "filme").length}</small></span></label>
               <i class="switch-bola" aria-hidden="true"></i>
             </div>
           </div>
-          <label class="est-busca"><span aria-hidden="true">🔍</span><input id="busca-estante" type="search" autocomplete="off" placeholder="procurar ${ehLivro ? "livro" : "filme"} nesta estante" value="${esc(estBusca)}" aria-label="Procurar nesta estante"></label>
+          ${addPainel}
+          <label class="est-busca">${IC.busca}<input id="busca-estante" type="search" autocomplete="off" placeholder="procurar ${ehLivro ? "livro" : "filme"} nesta estante" value="${esc(estBusca)}" aria-label="Procurar nesta estante"></label>
           ${prateleira(sugTipo)}
         </div>
-        ${formAdd}
         ${!EU ? `<p class="vazio-msg">Entre no seu perfil para montar a sua estante.</p>` : ""}
       </section>`;
   }
@@ -1163,7 +1180,7 @@
     if (t.dataset.checkin) {
       const atual = t.getAttribute("aria-pressed") === "true", vai = t.dataset.vai === "1";
       if (!EU) return aviso("Entre no seu perfil para fazer o check-in.");
-      return tenta(() => DB.meuCheckin(t.dataset.checkin, atual ? null : vai), atual ? "Check-in retirado." : vai ? "Boa leitura! 📖" : "Tudo bem, fica pro próximo ♡");
+      return tenta(() => DB.meuCheckin(t.dataset.checkin, atual ? null : vai), atual ? "Check-in retirado." : vai ? "Boa leitura! ♡" : "Tudo bem, fica pro próximo ♡");
     }
     if (t.dataset.quero) return tenta(() => DB.alternarQuero(Number(t.dataset.quero)), "");
     if (t.dataset.apagarSug) {
@@ -1177,7 +1194,8 @@
       app.querySelectorAll(".lombada").forEach(l => { const on = abrir && Number(l.dataset.lombada) === id; l.classList.toggle("aberta", on); l.setAttribute("aria-expanded", on); });
       return;
     }
-    if (t.dataset.dona) { estDona = t.dataset.dona; sugEscolha = null; sugManual = false; estAberto = null; estPag = 0; estBusca = ""; return mostrar(); }
+    if (t.dataset.dona) { estAdd = false; estDona = t.dataset.dona; sugEscolha = null; sugManual = false; estAberto = null; estPag = 0; estBusca = ""; return mostrar(); }
+    if (t.hasAttribute("data-est-add")) { estAdd = !estAdd; sugEscolha = null; sugManual = false; sugResultados = []; return mostrar().then(() => { const c = $("#busca-sug"); if (c) c.focus(); }); }
     if (t.dataset.estPag) { estPag = Math.max(0, estPag + Number(t.dataset.estPag)); estAberto = null; return mostrar(); }
     if (t.dataset.mesSorteio) {
       const [a, m] = sortMes.split("-").map(Number), n = new Date(a, m - 1 + Number(t.dataset.mesSorteio), 1);
@@ -1185,7 +1203,7 @@
     }
     if (t.dataset.indicar) {
       const atual = t.getAttribute("aria-pressed") === "true";
-      return tenta(() => DB.indicar(sortMes, t.dataset.tipo, atual ? null : Number(t.dataset.indicar)), atual ? "Indicação retirada." : `Indicado para ${nomeMes(sortMes)}! ⭐`);
+      return tenta(() => DB.indicar(sortMes, t.dataset.tipo, atual ? null : Number(t.dataset.indicar)), atual ? "Indicação retirada." : `Indicado para ${nomeMes(sortMes)}!`);
     }
     if (t.dataset.sortear) return sortearAnimado(t.dataset.sortear, t);
     if (t.dataset.desfazerSorteio) {
@@ -1194,7 +1212,7 @@
     }
     if (t.dataset.sugPick) return escolherSug(Number(t.dataset.sugPick));
     if (t.hasAttribute("data-sug-manual")) { sugManual = true; sugEscolha = null; $("#sug-escolha").innerHTML = escolhaHTML(); t.remove(); const c = $("#form-sugestao input"); if (c) c.focus(); return; }
-    if (t.hasAttribute("data-sug-cancelar")) { sugManual = false; sugEscolha = null; return mostrar(); }
+    if (t.hasAttribute("data-sug-cancelar")) { sugManual = false; sugEscolha = null; estAdd = false; return mostrar(); }
     if (t.hasAttribute("data-spoiler")) { t.nextElementSibling.classList.remove("escondido"); t.remove(); return; }
     if (t.dataset.rsvp) {
       const atual = t.getAttribute("aria-pressed") === "true";
@@ -1265,7 +1283,7 @@
         ? { titulo: sugEscolha.titulo, titulo_original: sugEscolha.titulo_original || "", autor: sugEscolha.autor || "", ano: sugEscolha.ano || null, capa_url: sugEscolha.capa_url || "", sinopse: sugEscolha.sinopse || "", pais: sugEscolha.pais || "", genero: sugEscolha.genero || "", fonte: sugTipo === "livro" ? "openlibrary" : "tmdb", fonte_id: sugEscolha.id || null }
         : { titulo: (d.titulo || "").trim(), autor: (d.autor || "").trim(), ano: d.ano ? Number(d.ano) : null, pais: (d.pais || "").trim(), capa_url: (d.capa_url || "").trim(), fonte: "manual", fonte_id: null };
       if (!base.titulo) return aviso("Escreva o título.");
-      tenta(async () => { await DB.sugerir({ tipo: sugTipo, ...base, nota: (d.nota || "").trim() }); sugEscolha = null; sugManual = false; }, "Na estante! ♡");
+      tenta(async () => { await DB.sugerir({ tipo: sugTipo, ...base, nota: (d.nota || "").trim() }); sugEscolha = null; sugManual = false; estAdd = false; }, "Na estante! ♡");
     } else if (f.id === "form-cap") {
       tenta(() => DB.meuCapitulo(C.livro.id, Number($("#cap-range").value)), "Capítulo salvo.");
     } else if (f.id === "form-mes") {

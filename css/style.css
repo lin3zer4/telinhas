@@ -957,7 +957,6 @@ img.gorro{transform:scaleX(-1) rotate(-14deg);left:-.2em}
 .sort-pulei{font-size:.8rem;color:var(--tinta-suave);margin:2px 0 8px}
 .creditos{text-align:center;font-size:.68rem;letter-spacing:.02em;color:var(--creme);opacity:.55;margin:-6px auto 18px;max-width:90%}
 .tema-natal .tv{top:58px}.tema-natal .livros{top:62px}
-.tema-natal .casa{padding-top:40px}
 /* capa demorando: o título colorido aparece por baixo até a imagem chegar */
 .l-capa .e-capa{position:relative}
 .l-capa .e-capa img.fade{position:absolute;inset:0;opacity:0;transition:opacity .3s}
@@ -978,7 +977,6 @@ img.gorro{transform:scaleX(-1) rotate(-14deg);left:-.2em}
 #prateleira{touch-action:pan-y}
 .dona .av img{pointer-events:none;-webkit-user-drag:none}
 .l-capa .e-ph{font-size:.82rem;overflow-wrap:anywhere;hyphens:auto}
-@media (max-width:560px){.tema-natal .tv{width:140px;top:56px;left:6px}.tema-natal .livros{width:118px;top:60px;right:8px}}
 /* marcadores em uma pista só: fotos no capítulo de cada uma */
 .pista{position:relative;height:calc(56px + var(--alt) * 20px);margin:6px 16px 0}
 .pista-linha{position:absolute;left:0;right:0;bottom:8px;height:8px;border-radius:99px;background:rgba(42,33,28,.1);background-image:repeating-linear-gradient(90deg,transparent 0 calc(100% / var(--n) - 1.5px),rgba(42,33,28,.16) calc(100% / var(--n) - 1.5px) calc(100% / var(--n)))}
@@ -995,3 +993,6 @@ img.gorro{transform:scaleX(-1) rotate(-14deg);left:-.2em}
 .pista-lista li.zero{opacity:.55}
 .pista-lista li.eu{background:rgba(200,50,60,.1)}
 .marcadores{gap:14px}
+img.gorro{top:-.06em;left:-.1em;width:.58em}
+.tema-natal .tv{width:clamp(104px,16vw,220px);top:56px}.tema-natal .livros{width:clamp(88px,13vw,190px);top:56px}
+@media (max-width:560px){.tema-natal .tv{width:104px;top:40px;left:10px}.tema-natal .livros{width:88px;top:40px;right:12px}}

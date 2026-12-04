@@ -162,7 +162,7 @@
           <img ${imgT(I.livros)} alt="">
         </div>
         <div class="marca">
-          <h1 class="nome">${T && T.gorro ? `<span class="t-gorro">t${T.gorroImg ? `<img class="gorro" src="${esc(T.gorroImg)}" alt="">` : GORRO}</span>elinhas` : "telinhas"}</h1>
+          <h1 class="nome">${T && T.gorro ? `t<span class="t-gorro">e${T.gorroImg ? `<img class="gorro" src="${esc(T.gorroImg)}" alt="">` : GORRO}</span>linhas` : "telinhas"}</h1>
           <p class="lema">${esc((T && T.lema) || "telas e linhas!")}</p>
         </div>
         <div class="pastas">${pastas}</div>

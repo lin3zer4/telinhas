@@ -134,8 +134,19 @@
     const i = e.target;
     if (i && i.tagName === "IMG" && i.dataset.orig && !i.dataset.voltou) { i.dataset.voltou = "1"; i.src = i.dataset.orig; }
   }, true);
+  // pisca-pisca em volta das fotos na tela "quem está aí?"
+  const CORES_LUZ = [["#E0444E", "rgba(224,68,78,.6)"], ["#E2B13C", "rgba(226,177,60,.65)"], ["#5FB58F", "rgba(95,181,143,.6)"], ["#F6EBDD", "rgba(246,235,221,.7)"]];
+  const POS_LUZ = (() => { const p = [], m = [12, 37, 63, 88]; m.forEach(v => p.push([v, -4])); m.forEach(v => p.push([104, v])); [...m].reverse().forEach(v => p.push([v, 104])); [...m].reverse().forEach(v => p.push([-4, v])); return p; })();
+  function luzesNosPerfis(raiz) {
+    raiz.querySelectorAll(".perfil > .av").forEach(av => {
+      const w = document.createElement("span"); w.className = "av-luzes";
+      av.replaceWith(w); w.appendChild(av);
+      w.insertAdjacentHTML("beforeend", POS_LUZ.map(([x, y], i) => { const [c, g] = CORES_LUZ[i % 4]; return `<i style="--x:${x}%;--y:${y}%;--c:${c};--g:${g};--d:${(-(i % 4) * 0.45).toFixed(2)}s"></i>`; }).join(""));
+    });
+  }
   if (T) {
     document.body.classList.add("tema-" + T.nome);
+    if (T.piscaPerfis !== false) { const P0 = document.getElementById("perfis"); if (P0) new MutationObserver(() => luzesNosPerfis(P0)).observe(P0, { childList: true }); }
     if (T.fundo) document.body.style.setProperty("--fundo-tema", `url("${new URL(T.fundo, location.href).href.replace(/"/g, "")}")`);
     if (T.guirlanda) document.body.insertAdjacentHTML("afterbegin", `<img class="guirlanda" src="${esc(T.guirlanda)}" alt="" aria-hidden="true">`);
     if (T.luzes) document.body.insertAdjacentHTML("afterbegin", `<div class="luzinhas" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>`);

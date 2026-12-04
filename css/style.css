@@ -988,14 +988,14 @@ img.gorro{transform:scaleX(-1) rotate(-14deg);left:-.2em}
 .pista-meta b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:1px;font-family:var(--mao);font-weight:700;font-size:.95rem;color:var(--cereja);white-space:nowrap;opacity:.85}
 .pista-fim{position:absolute;right:-24px;top:50%;transform:translateY(-50%);color:var(--tinta-suave);line-height:0}
 .pista-fim .ic{width:18px;height:18px}
-.pino{position:absolute;left:var(--x);bottom:calc(22px + var(--k) * 30px);transform:translateX(-50%);z-index:calc(2 + var(--k));line-height:0}
+.pino{position:absolute;left:var(--x);bottom:calc(22px + var(--k) * 30px);transform:translateX(-50%);z-index:calc(20 - var(--k));line-height:0}
 .pino .av.pino-av{width:36px;font-size:1.05rem;border-radius:50%;border:2.5px solid #FBF4EA;box-shadow:0 3px 6px rgba(42,33,28,.22);padding-bottom:0}
 .pino.eu .av.pino-av{border-color:var(--cereja)}
 .pino::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:calc(8px + var(--k) * 30px);margin-left:-1px;background:rgba(42,33,28,.28)}
 .pista-resumo{margin:0;text-align:center;font-family:var(--mao);font-size:1.15rem;color:var(--cereja)}
 .pista-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .pista-lista li{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(42,33,28,.045)}
-.pista-lista li .av{grid-row:1 / 3;width:34px;font-size:1rem;border-radius:50%}
+.pista-lista li .av{grid-row:1 / 3;width:34px;height:34px;font-size:1rem;border-radius:50%;padding-bottom:0}
 .pista-lista .pl-nome{font-size:.92rem;font-weight:500;line-height:1.1}
 .pista-lista .pl-cap{font-family:var(--mao);font-size:1.05rem;color:var(--cereja);line-height:1.1}
 .pista-lista .pl-barra{grid-column:1 / -1;margin-top:8px;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--cereja) var(--p),rgba(42,33,28,.1) var(--p))}
@@ -1021,12 +1021,13 @@ img.gorro{top:.07em;left:-.1em;width:.58em}
 .meu-cap.terminei{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .terminei-ok{width:30px;height:30px;border-radius:50%;background:#3E7A5E;color:#fff;display:grid;place-items:center}
 .terminei-ok .ic{width:17px;height:17px;stroke-width:2.6}
-/* natal: tela de perfis com xadrez, guirlanda e pisca-pisca */
-.tema-natal .perfis{background-image:linear-gradient(rgba(38,12,8,.5),rgba(38,12,8,.5)),var(--fundo-tema,none);background-size:cover,1100px auto;background-repeat:no-repeat,repeat}
-.tema-natal .perfis-caixa{padding-top:64px}
-.tema-natal .perfis-caixa::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:min(380px,82%);aspect-ratio:569/123;background:url(../fotos/natal/guirlanda.png) center/contain no-repeat;filter:drop-shadow(0 5px 5px rgba(0,0,0,.35));pointer-events:none}
-.tema-natal .perfis::before,.tema-natal .perfis::after{content:"";position:fixed;left:0;right:0;top:0;height:34px;pointer-events:none;z-index:2;background-repeat:repeat-x}
-.tema-natal .perfis::before{background-image:linear-gradient(rgba(30,20,14,.75),rgba(30,20,14,.75)),radial-gradient(circle at 50% 22px,#E2B13C 0 5px,rgba(226,177,60,.45) 6px,transparent 12px),radial-gradient(circle at 50% 22px,#E0444E 0 5px,rgba(224,68,78,.45) 6px,transparent 12px);background-size:100% 2px,64px 34px,64px 34px;background-position:0 12px,0 0,32px 0;animation:pisca-a 1.6s ease-in-out infinite}
-.tema-natal .perfis::after{background-image:radial-gradient(circle at 50% 22px,#5FB58F 0 5px,rgba(95,181,143,.45) 6px,transparent 12px),radial-gradient(circle at 50% 22px,#F6EBDD 0 5px,rgba(246,235,221,.5) 6px,transparent 12px);background-size:64px 34px,64px 34px;background-position:16px 0,48px 0;animation:pisca-a 1.6s ease-in-out infinite;animation-delay:-.8s}
-@keyframes pisca-a{0%,100%{opacity:1}50%{opacity:.3}}
-@media (prefers-reduced-motion:reduce){.tema-natal .perfis::before,.tema-natal .perfis::after{animation:none}}
+/* natal: pisca-pisca em volta das fotos de perfil */
+.av-luzes{position:relative;display:block;width:100%;max-width:130px;line-height:0}
+.av-luzes .av{width:100%}
+.av-luzes i{position:absolute;left:var(--x);top:var(--y);width:8px;height:11px;margin:-5.5px 0 0 -4px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;background:var(--c);box-shadow:0 0 8px 2px var(--g);animation:pisca 1.8s ease-in-out infinite;animation-delay:var(--d);pointer-events:none;z-index:2}
+@media (prefers-reduced-motion:reduce){.av-luzes i{animation:none}}
+/* fundinho da pista: papel quadriculado clarinho */
+.pista::before{content:"";position:absolute;inset:-18px -22px -38px;border-radius:16px;z-index:0;background-color:rgba(226,177,60,.1);background-image:linear-gradient(rgba(42,33,28,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(42,33,28,.05) 1px,transparent 1px);background-size:18px 18px;box-shadow:inset 0 0 0 1px rgba(42,33,28,.06)}
+.pista-linha{z-index:1;background-color:#EFE4D2}
+.pista{margin-top:26px;margin-bottom:44px}
+@media (max-width:560px){.pista::before{inset:-16px -14px -38px -10px}}

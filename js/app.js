@@ -158,6 +158,7 @@
     return `
       <div class="casa">
         <div class="tv" aria-hidden="true"><img ${imgT(I.tv)} alt=""></div>
+        ${T && T.arvore ? `<div class="arvore-tema" aria-hidden="true"><img src="${esc(T.arvore)}" alt=""></div>` : ""}
         <div class="livros" aria-hidden="true">
           <img ${imgT(I.livros)} alt="">
         </div>

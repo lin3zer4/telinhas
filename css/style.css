@@ -993,6 +993,9 @@ img.gorro{transform:scaleX(-1) rotate(-14deg);left:-.2em}
 .pista-lista li.zero{opacity:.55}
 .pista-lista li.eu{background:rgba(200,50,60,.1)}
 .marcadores{gap:14px}
-img.gorro{top:-.06em;left:-.1em;width:.58em}
+img.gorro{top:.07em;left:-.1em;width:.58em}
 .tema-natal .tv{width:clamp(104px,16vw,220px);top:56px}.tema-natal .livros{width:clamp(88px,13vw,190px);top:56px}
-@media (max-width:560px){.tema-natal .tv{width:104px;top:40px;left:10px}.tema-natal .livros{width:88px;top:40px;right:12px}}
+.arvore-tema{position:absolute;z-index:2;left:50%;top:26px;transform:translateX(-50%);height:88px;pointer-events:none;filter:drop-shadow(2px 4px 4px rgba(0,0,0,.35))}
+.arvore-tema img{height:100%;width:auto;max-width:none;display:block}
+.tema-natal .tv{left:0}.tema-natal .livros{right:0}
+@media (max-width:560px){.tema-natal .tv{width:100px;top:44px;left:2px}.tema-natal .livros{width:84px;top:44px;right:4px}.arvore-tema{top:34px;height:150px}}

@@ -41,6 +41,7 @@ window.TELINHAS = {
     guirlanda: "fotos/natal/guirlanda.png",    // guirlanda pendurada no topo
     gorro: true,                               // gorro no "t" do telinhas
     gorroImg: "fotos/natal/gorro.png",
+    arvore: "fotos/natal/arvore.png",          // árvore no meio, entre os doces e os presentes
     luzes: false,  // varal de luzinhas desenhado (desligado porque a guirlanda já faz esse papel)
     neve: true,    // neve caindo devagar (some para quem pede menos animação no celular)
     // adesivos natalinos de cada pasta (até 5 por pasta, posição automática)

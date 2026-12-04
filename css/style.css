@@ -930,3 +930,16 @@ body.sem-rolar{overflow:hidden}
 .l-capa .e-capa img.fade{position:absolute;inset:0;opacity:0;transition:opacity .3s}
 .l-capa .e-capa img.fade.ok{opacity:1}
 .est-credito{margin:10px 2px 0;font-size:.62rem;letter-spacing:.03em;opacity:.6}
+/* donas da estante: fileira de fotos (rola para o lado no celular) */
+.donas{flex-wrap:nowrap;gap:12px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 10px;margin-bottom:6px}
+.donas::-webkit-scrollbar{display:none}
+.dona{flex:none;flex-direction:column;gap:5px;border:0;padding:0;background:transparent;border-radius:0;font-size:.78rem;width:58px;text-align:center}
+.dona span{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}
+.dona:hover{background:transparent}
+.dona:hover .av{transform:translateY(-2px)}
+.dona .av.dona-av{width:50px;font-size:1.5rem;border-radius:50%;border:2.5px solid transparent;box-shadow:0 0 0 2px rgba(246,235,221,.35)}
+.dona.on{background:transparent;color:var(--creme)}
+.dona.on span{opacity:1;font-weight:600}
+.dona.on .av.dona-av{border-color:var(--kraft);box-shadow:0 0 0 2.5px var(--creme)}
+@media (min-width:761px){.donas{flex-wrap:wrap;gap:14px}}
+.l-capa .e-ph{font-size:.82rem;overflow-wrap:anywhere;hyphens:auto}

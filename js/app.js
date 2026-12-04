@@ -733,8 +733,37 @@
     }
     return mesHoje();
   }
-  let sortMes = null, estDona = null, estDonaDe = null;
+  let sortMes = null, estDona = null, estDonaDe = null, estAberto = null;
   const nomeMes = key => MESES[Number(key.split("-")[1]) - 1];
+
+  // a lombada ganha a cor média da capa (quando o site da capa deixa ler a imagem)
+  const corCache = new Map();
+  function corDaCapa(url) {
+    if (corCache.has(url)) return corCache.get(url);
+    const p = new Promise(ok => {
+      const img = new Image(); img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const c = document.createElement("canvas"); c.width = 12; c.height = 18;
+          const g = c.getContext("2d"); g.drawImage(img, 0, 0, 12, 18);
+          const d = g.getImageData(0, 0, 12, 18).data; let r = 0, gg = 0, b = 0, n = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
+          r = Math.round(r / n); gg = Math.round(gg / n); b = Math.round(b / n);
+          const lum = (0.299 * r + 0.587 * gg + 0.114 * b) / 255;
+          ok({ bg: `rgb(${r},${gg},${b})`, fg: lum > 0.6 ? "#2A211C" : "#FBF4EA" });
+        } catch (_) { ok(null); }
+      };
+      img.onerror = () => ok(null);
+      img.src = url;
+    });
+    corCache.set(url, p); return p;
+  }
+  function pintarLombadas() {
+    app.querySelectorAll(".lombada[data-cor]").forEach(async l => {
+      const c = await corDaCapa(l.dataset.cor);
+      if (c) { l.style.setProperty("--bg", c.bg); l.style.setProperty("--fg", c.fg); }
+    });
+  }
 
   async function sortearAnimado(tipo, btn) {
     const col = btn.closest(".sort-col"), roleta = col.querySelector(".sort-roleta");
@@ -796,38 +825,60 @@
     const dele = todas.filter(x => x.sugerido_por === estDona);
     const fans = id => quero.filter(q => q.sugestao_id === id);
     const indDe = (tipo) => (inds.find(i => i.membro_id === estDona && i.tipo === tipo) || {}).sugestao_id;
+    // lombadas: cada item vira uma lombada na prateleira; tocar puxa o item e mostra a capa
+    const hashT = t => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
     const prateleira = (tipo) => {
       const itens = dele.filter(x => x.tipo === tipo), ind = indDe(tipo), jaSorteou = sorts.some(x => x.tipo === tipo);
-      const livroOuDvd = tipo === "livro" ? "livros" : "DVDs";
+      const ehL = tipo === "livro", livroOuDvd = ehL ? "livros" : "DVDs";
+      if (!itens.length) return `
+        <div class="prateleira vazia">
+          <div class="prat-itens"><p class="prat-vazia">${minha ? `sua prateleira de ${livroOuDvd} está vazia. Coloque o primeiro aqui embaixo ♡` : `nenhum ${ehL ? "livro" : "DVD"} aqui ainda`}</p></div>
+          <div class="tabua" aria-hidden="true"></div>
+        </div>`;
+      const lombadas = itens.map((x, k) => {
+        const h = hashT(x.titulo), [bg, fg] = CORES_SUG[h % CORES_SUG.length];
+        const alt = ehL ? 150 + (h % 56) : 196, larg = ehL ? 30 + ((h >> 3) % 18) : 30;
+        const indicado = ind === x.id;
+        return `<button class="lombada ${ehL ? "l-livro" : "l-dvd"}${indicado ? " indicado" : ""}${estAberto === x.id ? " aberta" : ""}" type="button" data-lombada="${x.id}" style="--h:${alt}px;--w:${larg}px;--bg:${bg};--fg:${fg}" ${x.capa_url ? `data-cor="${esc(x.capa_url)}"` : ""} aria-label="${esc(x.titulo)}" aria-expanded="${estAberto === x.id}">
+          ${ehL ? "" : `<span class="l-faixa">dvd</span>`}
+          <span class="l-tit">${esc(x.titulo)}</span>
+          ${x.autor ? `<span class="l-aut">${esc(String(x.autor).split(",")[0])}</span>` : ""}
+          ${indicado ? `<span class="l-estrela" aria-hidden="true">★</span>` : ""}
+        </button>`;
+      }).join("");
+      const fichas = itens.map((x, k) => {
+        const fs = fans(x.id), euQuero = EU && fs.some(q => q.membro_id === EU.id), indicado = ind === x.id;
+        return `
+          <div class="est-ficha" data-ficha="${x.id}"${estAberto === x.id ? "" : " hidden"}>
+            <div class="est-capa${ehL ? "" : " estojo"}">${capaSug(x, k)}${indicado ? `<span class="fitinha">indicação de ${mesNome}</span>` : ""}</div>
+            <div class="est-info">
+              <b class="sug-tit">${esc(x.titulo)}</b>
+              ${x.titulo_original && x.titulo_original !== x.titulo ? `<span class="sug-orig">${esc(x.titulo_original)}</span>` : ""}
+              <span class="sug-dados">${esc([x.autor, x.ano, x.pais].filter(Boolean).join(" · "))}</span>
+              ${x.nota ? `<span class="est-nota">“${esc(x.nota)}”</span>` : ""}
+              ${x.sinopse ? `<details class="sug-sin"><summary>sinopse</summary><p>${esc(x.sinopse)}</p></details>` : ""}
+              <div class="est-acoes">
+                ${minha ? `<button class="btn mini" type="button" data-indicar="${x.id}" data-tipo="${tipo}" aria-pressed="${indicado}" ${jaSorteou ? "disabled" : ""}>${indicado ? "★ indicado" : `☆ indicar para ${mesNome}`}</button>`
+                  : `<button class="voto" type="button" data-quero="${x.id}" aria-pressed="${!!euQuero}">${SVG.voto}${ehL ? "quero ler" : "quero ver"}${fs.length ? ` · ${fs.length}` : ""}</button>`}
+                ${minha ? `<button class="apagar" type="button" data-apagar-sug="${x.id}">tirar da estante</button>` : ""}
+              </div>
+              ${fs.length ? `<span class="sug-fans">${minha ? "querem: " : ""}${esc(fs.map(q => nome(q.membro_id)).filter(Boolean).join(", "))}</span>` : ""}
+            </div>
+            <button class="est-fechar" type="button" data-lombada="${x.id}" aria-label="Guardar de volta">✕</button>
+          </div>`;
+      }).join("");
       return `
         <div class="prateleira">
-          <span class="prat-rot">${livroOuDvd} <small>${itens.length}</small></span>
-          <div class="prat-itens">${itens.length ? itens.map((x, k) => {
-            const fs = fans(x.id), euQuero = EU && fs.some(q => q.membro_id === EU.id), indicado = ind === x.id;
-            return `
-            <div class="est-item${indicado ? " indicado" : ""}">
-              <div class="est-capa">${capaSug(x, k)}${indicado ? `<span class="fitinha">indicação de ${mesNome}</span>` : ""}</div>
-              <b>${esc(x.titulo)}</b>
-              <span class="sug-dados">${esc([x.autor, x.ano].filter(Boolean).join(" · "))}</span>
-              ${x.nota ? `<span class="est-nota">“${esc(x.nota)}”</span>` : ""}
-              <div class="est-acoes">
-                ${minha ? `<button class="btn mini" type="button" data-indicar="${x.id}" data-tipo="${tipo}" aria-pressed="${indicado}" ${jaSorteou ? "disabled" : ""}>${indicado ? "★ indicado" : `☆ indicar p/ ${mesNome}`}</button>`
-                  : `<button class="voto" type="button" data-quero="${x.id}" aria-pressed="${!!euQuero}">${SVG.voto}${fs.length || ""}</button>`}
-                ${minha ? `<button class="apagar" type="button" data-apagar-sug="${x.id}">tirar</button>` : ""}
-              </div>
-              ${!minha && fs.length ? `<span class="sug-fans">${esc(fs.map(q => nome(q.membro_id)).filter(Boolean).join(", "))}</span>` : ""}
-            </div>`; }).join("") : `<p class="prat-vazia">${minha ? `sua prateleira de ${livroOuDvd} está vazia` : `nenhum ${tipo === "livro" ? "livro" : "DVD"} aqui ainda`}</p>`}</div>
+          <div class="prat-itens">${lombadas}</div>
           <div class="tabua" aria-hidden="true"></div>
+          <p class="prat-dica">toque numa lombada para puxar ${ehL ? "o livro" : "o DVD"}</p>
+          ${fichas}
         </div>`;
     };
     const ehLivro = sugTipo === "livro";
     const formAdd = minha ? `
       <div class="papel sug-busca">
-        <b class="add-tit">colocar na minha estante</b>
-        <div class="segmento" role="radiogroup" aria-label="Tipo">
-          <label><input type="radio" name="sug-tipo" value="livro"${ehLivro ? " checked" : ""}><span>📖 livro</span></label>
-          <label><input type="radio" name="sug-tipo" value="filme"${ehLivro ? "" : " checked"}><span>📀 filme / DVD</span></label>
-        </div>
+        <b class="add-tit">${ehLivro ? "colocar um livro na estante" : "colocar um DVD na estante"}</b>
         <label class="campo largo" for="busca-sug">${ehLivro ? "procure pelo nome ou autora" : "procure o filme pelo nome"}
           <input id="busca-sug" type="search" autocomplete="off" placeholder="${ehLivro ? "ex.: jogos vorazes, clarice…" : "ex.: jogos mortais, amélie…"}">
         </label>
@@ -853,8 +904,15 @@
       <section class="bloco">${rot("de cada uma", "Estantes", "Toque no nome para ver a estante de cada amiga. Gostou de algo? Marque com o coração.")}
         <div class="donas" role="tablist">${ordem.map(m => `<button class="dona${m.id === estDona ? " on" : ""}" type="button" data-dona="${esc(m.id)}" role="tab" aria-selected="${m.id === estDona}">${avatar(m.nome, "mini", m.icone)}<span>${EU && m.id === EU.id ? "minha" : esc(m.nome)}</span><small>${todas.filter(x => x.sugerido_por === m.id).length}</small></button>`).join("")}</div>
         <div class="estante">
-          <h3 class="est-tit">${minha ? "minha estante" : `estante ${daDe(nome(estDona))}`}</h3>
-          ${prateleira("livro")}${prateleira("filme")}
+          <div class="est-topo">
+            <h3 class="est-tit">${minha ? "minha estante" : `estante ${daDe(nome(estDona))}`}</h3>
+            <div class="switch" role="radiogroup" aria-label="Livros ou filmes">
+              <label><input type="radio" name="sug-tipo" value="livro"${ehLivro ? " checked" : ""}><span>📖 livros <small>${dele.filter(x => x.tipo === "livro").length}</small></span></label>
+              <label><input type="radio" name="sug-tipo" value="filme"${ehLivro ? "" : " checked"}><span>📀 filmes <small>${dele.filter(x => x.tipo === "filme").length}</small></span></label>
+              <i class="switch-bola" aria-hidden="true"></i>
+            </div>
+          </div>
+          ${prateleira(sugTipo)}
         </div>
         ${formAdd}
         ${!EU ? `<p class="vazio-msg">Entre no seu perfil para montar a sua estante.</p>` : ""}
@@ -935,6 +993,7 @@
     try { app.innerHTML = await VIEWS[view](); }
     catch (e) { app.innerHTML = `<div class="pagina">${cab("Ops", "")}<p class="vazio-msg">Não consegui carregar os dados: ${esc(e.message)}</p></div>`; }
     if (view !== "inicio") app.innerHTML = `<div class="pagina">${app.innerHTML}</div>`;
+    pintarLombadas();
     document.querySelectorAll(".topo .pilula[href]").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + view ? "page" : "false"));
     document.title = view === "inicio" ? "Telinhas" : "Telinhas · " + ({ programacao: "Programação", filmes: "Filmes", livros: "Livros", regras: "Regras", aniversarios: "Aniversários", estantes: "Estantes", sugestoes: "Estantes" })[view];
   }
@@ -1094,7 +1153,14 @@
       if (t.dataset.confirma) return tenta(() => DB.apagarSugestao(Number(t.dataset.apagarSug)), "Sugestão apagada.");
       t.dataset.confirma = "1"; t.textContent = "toque de novo para apagar"; return;
     }
-    if (t.dataset.dona) { estDona = t.dataset.dona; sugEscolha = null; sugManual = false; return mostrar(); }
+    if (t.dataset.lombada) {
+      const id = Number(t.dataset.lombada), abrir = estAberto !== id;
+      estAberto = abrir ? id : null;
+      app.querySelectorAll("[data-ficha]").forEach(f => { f.hidden = !(abrir && Number(f.dataset.ficha) === id); });
+      app.querySelectorAll(".lombada").forEach(l => { const on = abrir && Number(l.dataset.lombada) === id; l.classList.toggle("aberta", on); l.setAttribute("aria-expanded", on); });
+      return;
+    }
+    if (t.dataset.dona) { estDona = t.dataset.dona; sugEscolha = null; sugManual = false; estAberto = null; return mostrar(); }
     if (t.dataset.mesSorteio) {
       const [a, m] = sortMes.split("-").map(Number), n = new Date(a, m - 1 + Number(t.dataset.mesSorteio), 1);
       sortMes = chaveMes(n.getFullYear(), n.getMonth() + 1); return mostrar();
@@ -1143,7 +1209,7 @@
     }
   });
   app.addEventListener("change", e => {
-    if (e.target.name === "sug-tipo") { sugTipo = e.target.value; sugResultados = []; sugEscolha = null; sugManual = false; return mostrar(); }
+    if (e.target.name === "sug-tipo") { sugTipo = e.target.value; sugResultados = []; sugEscolha = null; sugManual = false; estAberto = null; return mostrar(); }
     if (e.target.id !== "pais-sel") return;
     const v = e.target.value, chip = $("#fora-chip"), outro = $("#pais-outro");
     outro.hidden = v !== "outro"; outro.required = v === "outro";

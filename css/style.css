@@ -1031,3 +1031,6 @@ img.gorro{top:.07em;left:-.1em;width:.58em}
 .pista-linha{z-index:1;background-color:#EFE4D2}
 .pista{margin-top:26px;margin-bottom:44px}
 @media (max-width:560px){.pista::before{inset:-16px -14px -38px -10px}}
+/* natal: tela de escolher perfil com o xadrez e a neve por cima */
+.tema-natal .perfis{background-image:linear-gradient(rgba(38,12,8,.42),rgba(38,12,8,.42)),var(--fundo-tema,none),var(--grao);background-size:cover,1100px auto,240px;background-repeat:no-repeat,repeat,repeat}
+.tema-natal .neve{z-index:160}

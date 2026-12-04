@@ -932,3 +932,13 @@ body.sem-rolar{overflow:hidden}
 .t-gorro{position:relative;display:inline-block}
 .gorro{position:absolute;width:.62em;left:-.16em;top:-.3em;transform:rotate(-16deg);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.luzinhas i{animation:none}}
+.tema-natal{background-image:linear-gradient(rgba(38,12,8,.38),rgba(38,12,8,.38)),var(--fundo-tema,none),var(--grao);background-size:cover,cover,240px;background-attachment:fixed,fixed,scroll}
+.guirlanda{position:absolute;z-index:19;left:50%;top:-6px;transform:translateX(-50%);width:min(980px,96vw);pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+.tema-natal .topo{padding-top:64px}
+.tema-natal .topo .conta{top:64px}
+img.gorro{width:.7em;left:-.22em;top:-.28em;transform:rotate(-14deg)}
+.tema-natal .pasta .png{filter:drop-shadow(2px 3px 2px rgba(0,0,0,.28))}
+img.gorro{max-width:none}
+.tema-natal .topo .pilula{background:rgba(70,22,16,.78);backdrop-filter:blur(2px)}
+.tema-natal .topo .pilula[aria-current="page"]{background:#B3262F}
+img.gorro{top:-.2em;left:-.14em;width:.66em}

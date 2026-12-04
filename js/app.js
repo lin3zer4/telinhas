@@ -101,7 +101,7 @@
   };
 
   function selosHTML(p) {
-    const pngs = C.selos[p.id] || [];
+    const pngs = (T && T.selos && T.selos[p.id]) || C.selos[p.id] || [];
     const pos = s => `left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%;--r:rotate(${s.r}deg)`;
     if (pngs.length) {
       // cada adesivo pode ser só o arquivo (posição automática, até 5) ou { src, l, t, w, r } com posição própria
@@ -136,6 +136,8 @@
   }, true);
   if (T) {
     document.body.classList.add("tema-" + T.nome);
+    if (T.fundo) document.body.style.setProperty("--fundo-tema", `url("${new URL(T.fundo, location.href).href.replace(/"/g, "")}")`);
+    if (T.guirlanda) document.body.insertAdjacentHTML("afterbegin", `<img class="guirlanda" src="${esc(T.guirlanda)}" alt="" aria-hidden="true">`);
     if (T.luzes) document.body.insertAdjacentHTML("afterbegin", `<div class="luzinhas" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>`);
     if (T.neve && !matchMedia("(prefers-reduced-motion: reduce)").matches)
       document.body.insertAdjacentHTML("beforeend", `<div class="neve" aria-hidden="true">${Array.from({ length: 36 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;--t:${(8 + Math.random() * 10).toFixed(1)}s;--d:-${(Math.random() * 18).toFixed(1)}s;--s:${(3 + Math.random() * 5).toFixed(1)}px;--x:${(Math.random() * 60 - 30).toFixed(0)}px"></i>`).join("")}</div>`);
@@ -160,7 +162,7 @@
           <img ${imgT(I.livros)} alt="">
         </div>
         <div class="marca">
-          <h1 class="nome">${T && T.gorro ? `<span class="t-gorro">t${GORRO}</span>elinhas` : "telinhas"}</h1>
+          <h1 class="nome">${T && T.gorro ? `<span class="t-gorro">t${T.gorroImg ? `<img class="gorro" src="${esc(T.gorroImg)}" alt="">` : GORRO}</span>elinhas` : "telinhas"}</h1>
           <p class="lema">${esc((T && T.lema) || "telas e linhas!")}</p>
         </div>
         <div class="pastas">${pastas}</div>

@@ -37,25 +37,20 @@ window.TELINHAS = {
     nome: "natal",
     lema: "telas, linhas e rabanadas!",
     rodape: "boas festas! · telinhas · clube de livro e filme",
-    gorro: true,   // gorrinho de Papai Noel no "t" do telinhas
-    luzes: true,   // varal de luzinhas no topo
+    fundo: "fotos/natal/fundo-xadrez.jpg",     // fundo xadrez no lugar do papel kraft
+    guirlanda: "fotos/natal/guirlanda.png",    // guirlanda pendurada no topo
+    gorro: true,                               // gorro no "t" do telinhas
+    gorroImg: "fotos/natal/gorro.png",
+    luzes: false,  // varal de luzinhas desenhado (desligado porque a guirlanda já faz esse papel)
     neve: true,    // neve caindo devagar (some para quem pede menos animação no celular)
-    // troca as imagens grandes da capa (mesmos nomes de C.imagens: tv, livros, pasta)
-    imagens: {
-      tv: "fotos/natal/tv.png",
-      livros: "fotos/natal/livros.png",
-      pasta: "fotos/natal/pasta.png",
+    // adesivos natalinos de cada pasta (até 5 por pasta, posição automática)
+    selos: {
+      programacao: ["fotos/natal/papai-noel.png", "fotos/natal/botao-xadrez.png", "fotos/natal/biscoitos.png", "fotos/natal/presente-kraft.png"],
+      filmes: ["fotos/natal/presentes.png", "fotos/natal/boneco-de-neve.png", "fotos/natal/presentes-vermelhos.png"],
+      livros: ["fotos/natal/arvore.png", "fotos/natal/urso.png"],
     },
-    // troca cada adesivo das pastas por um natalino, mantendo o lugar e o tamanho.
-    // à esquerda o nome do adesivo de hoje, à direita o PNG novo.
-    trocaAdesivos: {
-      "estrela-jeans.png": "fotos/natal/estrela.png",
-      "morango.png": "fotos/natal/bengala.png",
-      "cool.png": "fotos/natal/presente.png",
-      "cervo.png": "fotos/natal/rena.png",
-      "book-it.png": "fotos/natal/guirlanda.png",
-      "pinguim.png": "fotos/natal/pinguim-gorro.png",
-    },
+    // dá para trocar também as imagens grandes da capa (tv, livros, pasta):
+    // imagens: { tv: "fotos/natal/tv.png" },
   },
 
   // --- Imagens da capa ----------------------------------------------

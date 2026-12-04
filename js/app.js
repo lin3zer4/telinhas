@@ -580,31 +580,38 @@
     // meta da semana: 5 capítulos a cada 7 dias desde o início
     const metaCap = hoje < ini ? 0 : Math.min(L.capitulos, Math.ceil(((hoje - ini) / DIA + 1) / 7) * Math.ceil(L.capitulos / 4));
     const meu = EU ? (leit.find(l => l.membro_id === EU.id) || { capitulo: 0 }).capitulo : 0;
-    // pista: uma linha só com o livro de ponta a ponta e a foto de cada uma no capítulo onde está
+    // pista: o livro de ponta a ponta, com a foto de cada uma no capítulo onde está
     const pistaHTML = () => {
       const N = L.capitulos || 1;
-      const ps = leitoras.map(m => ({ m, c: Math.min(N, (leit.find(l => l.membro_id === m.id) || { capitulo: 0 }).capitulo || 0) }));
+      // capítulo N + 1 = "terminei a leitura" (mostra um check em vez do último capítulo)
+      const ps = leitoras.map(m => { const c = Math.min(N + 1, (leit.find(l => l.membro_id === m.id) || { capitulo: 0 }).capitulo || 0); return { m, c, fim: c > N, x: Math.min(c, N) }; });
       const andando = ps.filter(p => p.c > 0).sort((a, b) => a.c - b.c);
       // fotos perto demais umas das outras sobem um andar (no celular a pista é estreita)
-      const vao = N * 0.1, andares = [];
+      const vao = N * 0.12, andares = [];
       const pinos = andando.map(p => {
-        let k = andares.findIndex(ult => p.c - ult >= vao);
+        let k = andares.findIndex(ult => p.x - ult >= vao);
         if (k < 0) k = andares.length;
-        andares[k] = p.c;
+        andares[k] = p.x;
         const eu = EU && p.m.id === EU.id;
-        return `<span class="pino${eu ? " eu" : ""}" style="--x:${(p.c / N * 100).toFixed(2)}%;--k:${k}" title="${esc(p.m.nome)}: capítulo ${p.c}">${avatar(p.m.nome, "pino-av", p.m.icone)}</span>`;
+        return `<span class="pino${eu ? " eu" : ""}${p.fim ? " fim" : ""}" style="--x:${(p.x / N * 100).toFixed(2)}%;--k:${k}" title="${esc(p.m.nome)}: ${p.fim ? "terminou" : "capítulo " + p.c}">${avatar(p.m.nome, "pino-av", p.m.icone)}${p.fim ? `<span class="pino-ok">${IC.check}</span>` : ""}</span>`;
       }).join("");
       const altura = Math.max(0, andares.length - 1);
+      const passo = N <= 12 ? 1 : N <= 30 ? 5 : 10;
+      const marcas = [1, ...Array.from({ length: Math.floor(N / passo) }, (_, i) => (i + 1) * passo)].filter((v, i, a) => v <= N && a.indexOf(v) === i);
       const lista = [...ps].sort((a, b) => b.c - a.c || a.m.nome.localeCompare(b.m.nome, "pt-BR"));
+      const terminaram = ps.filter(p => p.fim).length;
       return `
-        <div class="pista" style="--alt:${altura}" role="img" aria-label="${esc(lista.map(p => `${p.m.nome}: ${p.c ? "capítulo " + p.c : "não começou"}`).join("; "))}">
-          <div class="pista-linha" style="--n:${N}">
-            <i class="pista-meta" style="--x:${(metaCap / N * 100).toFixed(2)}%" ${metaCap ? "" : "hidden"}><b>meta</b></i>
+        <div class="pista" style="--alt:${altura}" role="img" aria-label="${esc(lista.map(p => `${p.m.nome}: ${p.fim ? "terminou" : p.c ? "capítulo " + p.c : "não começou"}`).join("; "))}">
+          <div class="pista-linha">
+            <span class="pista-feito" style="--x:${(metaCap / N * 100).toFixed(2)}%"></span>
+            ${marcas.map(v => `<i class="pista-tick" style="--x:${(v / N * 100).toFixed(2)}%"><b>${v}</b></i>`).join("")}
+            ${metaCap ? `<span class="pista-meta" style="--x:${(metaCap / N * 100).toFixed(2)}%"><b>meta</b></span>` : ""}
+            <span class="pista-fim">${IC.livro}</span>
           </div>
           ${pinos}
         </div>
-        <div class="pista-escala"><span>início</span><span>cap. ${N}</span></div>
-        <ul class="pista-lista">${lista.map(p => `<li class="${p.c ? "" : "zero"}${EU && p.m.id === EU.id ? " eu" : ""}">${avatar(p.m.nome, "mini", p.m.icone)}<span>${esc(p.m.nome.toLowerCase())}</span><b>${p.c ? p.c : "–"}</b></li>`).join("")}</ul>`;
+        ${terminaram ? `<p class="pista-resumo">${terminaram === ps.length ? "todo mundo terminou! ♡" : `${terminaram} de ${ps.length} já terminaram`}</p>` : ""}
+        <ul class="pista-lista">${lista.map(p => `<li class="${p.c ? "" : "zero"}${EU && p.m.id === EU.id ? " eu" : ""}${p.fim ? " fim" : ""}">${avatar(p.m.nome, "mini", p.m.icone)}<span class="pl-nome">${esc(p.m.nome.toLowerCase())}</span><span class="pl-cap">${p.fim ? `${IC.check}terminou` : p.c ? "cap. " + p.c : "não começou"}</span><i class="pl-barra" style="--p:${(p.x / N * 100).toFixed(1)}%"></i></li>`).join("")}</ul>`;
     };
     return `
       ${cab("Livros", "o livro do mês")}
@@ -625,12 +632,18 @@
       <section class="bloco">${rot("marcadores", "Onde cada um está", metaCap ? `A meta de hoje é chegar no capítulo ${metaCap}.` : "Quando a leitura começar, marque aqui o seu capítulo.")}
         <div class="papel marcadores">
           ${pistaHTML()}
+          ${EU && meu > L.capitulos ? `
+          <div class="meu-cap terminei">
+            <span class="terminei-ok">${IC.check}</span><b>Você terminou a leitura!</b>
+            <button class="sort-lnk" type="button" data-cap-fim="${L.capitulos}">desfazer</button>
+          </div>` : `
           <form class="meu-cap" id="form-cap">
             <label for="cap-range"><b>${EU ? "Estou no capítulo" : "Entre para marcar seu capítulo"}</b></label>
-            <input id="cap-range" type="range" min="0" max="${L.capitulos}" value="${meu}" ${EU ? "" : "disabled"}>
-            <output id="cap-out" for="cap-range">${meu}</output>
+            <input id="cap-range" type="range" min="0" max="${L.capitulos}" value="${Math.min(meu, L.capitulos)}" ${EU ? "" : "disabled"}>
+            <output id="cap-out" for="cap-range">${Math.min(meu, L.capitulos)}</output>
             <button class="btn cheio mini" type="submit" ${EU ? "" : "disabled"}>Salvar</button>
-          </form>
+            ${EU ? `<button class="btn mini terminei-btn" type="button" data-cap-fim="${L.capitulos + 1}">${IC.check}terminei a leitura</button>` : ""}
+          </form>`}
         </div>
       </section>
       <section class="bloco">${rot("depois de ler", "Estrelas e reviews", "Dê de 1 a 5 estrelas e escreva uma review curtinha. Se contar alguma parte importante, marque \"tem spoiler\".")}
@@ -1305,6 +1318,10 @@
     if (t.dataset.pular) {
       const desfaz = !!t.dataset.desfaz;
       return tenta(() => DB.indicar(sortMes, t.dataset.pular, desfaz ? null : "pular"), desfaz ? "Pronto, você pode indicar de novo." : `Tudo bem, sem ${t.dataset.pular} seu em ${nomeMes(sortMes)}.`);
+    }
+    if (t.dataset.capFim) {
+      const n = Number(t.dataset.capFim);
+      return tenta(() => DB.meuCapitulo(C.livro.id, n), n > C.livro.capitulos ? "Leitura terminada! ♡" : "Pronto, voltou para o último capítulo.");
     }
     if (t.dataset.sortear) return sortearAnimado(t.dataset.sortear, t);
     if (t.dataset.desfazerSorteio) {

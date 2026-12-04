@@ -120,3 +120,21 @@ Enquanto isso não estiver pronto, dá para sugerir filmes em "não achou? preen
 1. Em `js/config.js`, troque o bloco `livro` (título, autora, datas, perguntas) com as metas da semana. O calendário se atualiza sozinho.
 2. Troque `filmesMes` e `filmesMesNome` para abrir uma nova votação.
 3. Eventos, filmes, votos, presenças, capítulos e aniversários são feitos pelo próprio site e ficam salvos no Supabase.
+
+## Tema de Natal (branch `natal`)
+
+O visual de sempre fica na branch `main`. O de Natal fica na branch `natal`, que é uma cópia com o tema ligado. O banco é o mesmo, então estantes, votos e check-ins aparecem igual nas duas.
+
+**Colocar os PNGs de Natal:** no GitHub, troque para a branch `natal` (botão com o nome da branch, no canto de cima da lista de arquivos), entre na pasta `fotos/natal` e use **Add file > Upload files**. Use estes nomes, ou troque os nomes em `js/config.js > tema`:
+
+| Arquivo | Onde aparece |
+|---|---|
+| `tv.png`, `livros.png`, `pasta.png` | as imagens grandes da capa |
+| `estrela.png`, `bengala.png`, `presente.png`, `rena.png`, `guirlanda.png`, `pinguim-gorro.png` | no lugar de alguns adesivos das pastas (a lista de quem troca por quem está em `tema.trocaAdesivos`) |
+
+Enquanto um PNG não existir, o site mostra a imagem de sempre no lugar dele. PNG com fundo transparente fica melhor.
+
+**Ligar o Natal no site:** em **Settings > Pages**, troque a branch de `main` para `natal` e clique em **Save**. Em 1 ou 2 minutos o link de sempre mostra o tema de Natal.
+**Voltar ao normal em janeiro:** mesma coisa, troque de volta para `main`.
+
+Mudou algo no site normal (`main`) durante dezembro? Peça para levar a mudança também para a `natal`.

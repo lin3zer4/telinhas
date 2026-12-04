@@ -29,6 +29,35 @@ window.TELINHAS = {
     outras: ["#C8323C", "#1F4E5F", "#E9A93B", "#E07BA8", "#8F9258", "#7B5EA7"],
   },
 
+  // --- Tema de Natal (só nesta branch "natal") -------------------------
+  // Para voltar ao visual de sempre, apague este bloco inteiro (ou troque tema: { ... } por tema: null).
+  // As imagens de Natal ficam em fotos/natal/. Enquanto um PNG não existir lá,
+  // o site mostra a imagem de sempre no lugar, então dá para ir colocando aos poucos.
+  tema: {
+    nome: "natal",
+    lema: "telas, linhas e rabanadas!",
+    rodape: "boas festas! · telinhas · clube de livro e filme",
+    gorro: true,   // gorrinho de Papai Noel no "t" do telinhas
+    luzes: true,   // varal de luzinhas no topo
+    neve: true,    // neve caindo devagar (some para quem pede menos animação no celular)
+    // troca as imagens grandes da capa (mesmos nomes de C.imagens: tv, livros, pasta)
+    imagens: {
+      tv: "fotos/natal/tv.png",
+      livros: "fotos/natal/livros.png",
+      pasta: "fotos/natal/pasta.png",
+    },
+    // troca cada adesivo das pastas por um natalino, mantendo o lugar e o tamanho.
+    // à esquerda o nome do adesivo de hoje, à direita o PNG novo.
+    trocaAdesivos: {
+      "estrela-jeans.png": "fotos/natal/estrela.png",
+      "morango.png": "fotos/natal/bengala.png",
+      "cool.png": "fotos/natal/presente.png",
+      "cervo.png": "fotos/natal/rena.png",
+      "book-it.png": "fotos/natal/guirlanda.png",
+      "pinguim.png": "fotos/natal/pinguim-gorro.png",
+    },
+  },
+
   // --- Imagens da capa ----------------------------------------------
   // Arquivos na pasta fotos/. Troque o nome para usar outra imagem.
   imagens: {

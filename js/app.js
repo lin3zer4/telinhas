@@ -108,7 +108,7 @@
       const lay = COLAGEM[Math.min(pngs.length, 5)];
       return pngs.map((x, i) => {
         const st = typeof x === "string" ? (lay[i] ? pos(lay[i]) : "") : `left:${x.l}%;top:${x.t}%;width:${x.w}%;--r:rotate(${x.r || 0}deg)`;
-        return st ? `<img class="png" style="${st};z-index:${i + 1}" src="${esc(typeof x === "string" ? x : x.src)}" alt="">` : "";
+        return st ? `<img class="png" style="${st};z-index:${i + 1}" ${adesivoT(typeof x === "string" ? x : x.src)} alt="">` : "";
       }).join("");
     }
     let h = SLOTS.map((s, i) => {
@@ -119,12 +119,35 @@
     return h;
   }
 
+  // ---------- tema (natal etc.) ----------
+  // Troca imagens e adesivos sem perder as originais: se o PNG novo não existir, volta para o de sempre.
+  const T = C.tema || null;
+  const imgT = (orig) => {
+    const novo = T && T.imagens && Object.entries(T.imagens).find(([k]) => C.imagens[k] === orig);
+    return novo ? `src="${esc(novo[1])}" data-orig="${esc(orig)}"` : `src="${esc(orig)}"`;
+  };
+  const adesivoT = (orig) => {
+    const nome = String(orig).split("/").pop(), novo = T && T.trocaAdesivos && T.trocaAdesivos[nome];
+    return novo ? `src="${esc(novo)}" data-orig="${esc(orig)}"` : `src="${esc(orig)}"`;
+  };
+  document.addEventListener("error", e => {
+    const i = e.target;
+    if (i && i.tagName === "IMG" && i.dataset.orig && !i.dataset.voltou) { i.dataset.voltou = "1"; i.src = i.dataset.orig; }
+  }, true);
+  if (T) {
+    document.body.classList.add("tema-" + T.nome);
+    if (T.luzes) document.body.insertAdjacentHTML("afterbegin", `<div class="luzinhas" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>`);
+    if (T.neve && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      document.body.insertAdjacentHTML("beforeend", `<div class="neve" aria-hidden="true">${Array.from({ length: 36 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;--t:${(8 + Math.random() * 10).toFixed(1)}s;--d:-${(Math.random() * 18).toFixed(1)}s;--s:${(3 + Math.random() * 5).toFixed(1)}px;--x:${(Math.random() * 60 - 30).toFixed(0)}px"></i>`).join("")}</div>`);
+  }
+  const GORRO = `<svg class="gorro" viewBox="0 0 64 56" aria-hidden="true"><path d="M8 44C10 24 22 8 40 6c10-1 16 6 17 16-6-4-12-3-15 2 0 8 2 14 2 20z" fill="#C8323C"/><path d="M40 6c6 2 10 8 10 15" stroke="#a8262f" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/><rect x="2" y="40" width="48" height="12" rx="6" fill="#FBF6EC"/><circle cx="57" cy="24" r="6" fill="#FBF6EC"/></svg>`;
+
   function capa() {
     const I = C.imagens;
     const pastas = PASTAS.map(p => `
       <a class="pasta" href="#${p.id}">
         <div class="corpo${I.pasta ? "" : " desenhada"}">
-          ${I.pasta ? `<img src="${esc(I.pasta)}" alt="">` : ""}
+          ${I.pasta ? `<img ${imgT(I.pasta)} alt="">` : ""}
           <div class="selos">${selosHTML(p)}</div>
           <span class="etiqueta">${p.aba}</span>
         </div>
@@ -132,16 +155,16 @@
       </a>`).join("");
     return `
       <div class="casa">
-        <div class="tv" aria-hidden="true"><img src="${esc(I.tv)}" alt=""></div>
+        <div class="tv" aria-hidden="true"><img ${imgT(I.tv)} alt=""></div>
         <div class="livros" aria-hidden="true">
-          <img src="${esc(I.livros)}" alt="">
+          <img ${imgT(I.livros)} alt="">
         </div>
         <div class="marca">
-          <h1 class="nome">telinhas</h1>
-          <p class="lema">telas e linhas!</p>
+          <h1 class="nome">${T && T.gorro ? `<span class="t-gorro">t${GORRO}</span>elinhas` : "telinhas"}</h1>
+          <p class="lema">${esc((T && T.lema) || "telas e linhas!")}</p>
         </div>
         <div class="pastas">${pastas}</div>
-        <p class="rodape">telinhas · clube de livro e filme · desde 2026</p>
+        <p class="rodape">${esc((T && T.rodape) || "telinhas · clube de livro e filme · desde 2026")}</p>
       </div>`;
   }
 

@@ -376,7 +376,7 @@
           <div class="p"${f.poster_url ? ` data-zoom="${esc(f.poster_url)}" role="button" tabindex="0" aria-label="Ver pôster maior"` : ""}>${capa}${max > 0 && n === max && f.tipo !== "escolha" ? `<span class="fitinha">liderando</span>` : ""}</div>
           <div class="tagrow">${f.tipo === "escolha" ? `<span class="esc">${dono}</span>` : `<span>votação</span>`}</div>
           <div class="meta"><b>${esc(f.titulo_br || f.titulo)}</b>${esc([f.ano, f.pais].filter(Boolean).join(" · "))}${quem.length ? `<br>votos: ${esc(quem.join(", "))}` : ""}</div>
-          ${avDe(f.id).length ? `<span class="media-mini">${estrelasHTML(avDe(f.id).reduce((t, a) => t + a.estrelas, 0) / avDe(f.id).length)}</span>` : ""}
+          ${avDe(f.id).length ? `<span class="media-mini">${estrelasHTML(avDe(f.id).reduce((t, a) => t + Number(a.estrelas), 0) / avDe(f.id).length)}</span>` : ""}
           ${f.tipo === "escolha" ? "" : `<div class="acoes"><button class="voto" type="button" data-votar="${f.id}" aria-pressed="${meuVoto === f.id}">${SVG.voto}${n} ${n === 1 ? "voto" : "votos"}</button></div>`}
         </div>`;
     };
@@ -443,7 +443,7 @@
       ${lista.length ? `<section class="bloco">${rot("sinopse e onde ver", "Sobre os filmes", "")}
         <div class="fichas-filmes">${lista.map(ficha).join("")}</div>
       </section>` : ""}
-      ${lista.length ? `<section class="bloco">${rot("depois de ver", "Estrelas e reviews", "Dê de 1 a 5 estrelas para cada filme e escreva uma review curtinha.")}
+      ${lista.length ? `<section class="bloco">${rot("depois de ver", "Estrelas e reviews", "Dê de meia a 5 estrelas para cada filme e escreva uma review curtinha.")}
         <div class="av-grade">${lista.map(f => avaliacoesHTML("filme", f.id, f.titulo_br || f.titulo, avDe(f.id), membros)).join("")}</div>
       </section>` : ""}
       <section class="bloco">
@@ -487,13 +487,15 @@
 
   // ---------- avaliações (estrelas + review curta) ----------
   const ESTRELA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>`;
-  const estrelasHTML = n => `<span class="estrelas" aria-label="${n} de 5 estrelas">${[1,2,3,4,5].map(i => `<i class="${i <= Math.round(n) ? "on" : ""}">${ESTRELA}</i>`).join("")}</span>`;
+  // aceita meia estrela: arredonda para o 0,5 mais perto
+  const notaTxt = n => String(n).replace(".", ",");
+  const estrelasHTML = n => { const r = Math.round(n * 2) / 2; return `<span class="estrelas" aria-label="${notaTxt(r)} de 5 estrelas">${[1,2,3,4,5].map(i => i <= r ? `<i class="on">${ESTRELA}</i>` : i - 0.5 === r ? `<i class="meia">${ESTRELA}<span>${ESTRELA}</span></i>` : `<i>${ESTRELA}</i>`).join("")}</span>`; };
   function avaliacoesHTML(tipo, item, titulo, lista, membros) {
     const nome = id => (membros.find(m => m.id === id) || {}).nome || "alguém";
     const minha = EU && lista.find(a => a.membro_id === EU.id);
     // a média e a lista mostram só as públicas; a secreta aparece só para quem escreveu, com cadeado
     const publicas = lista.filter(a => a.publica !== false);
-    const media = publicas.length ? publicas.reduce((t, a) => t + a.estrelas, 0) / publicas.length : 0;
+    const media = publicas.length ? publicas.reduce((t, a) => t + Number(a.estrelas), 0) / publicas.length : 0;
     const visiveis = lista.filter(a => a.publica !== false || (EU && a.membro_id === EU.id));
     const uid = `${tipo}-${String(item).replace(/[^a-z0-9]/gi, "")}`;
     return `
@@ -510,7 +512,7 @@
         <form class="form-avaliar" data-tipo="${tipo}" data-item="${esc(String(item))}">
           <b>${EU ? (minha ? "Mudar a minha avaliação" : "Minha avaliação") : "Entre para avaliar"}</b>
           <div class="escolher-estrelas" role="radiogroup" aria-label="estrelas">
-            ${[5,4,3,2,1].map(i => `<input type="radio" id="${uid}-${i}" name="estrelas" value="${i}"${minha && minha.estrelas === i ? " checked" : ""} ${EU ? "" : "disabled"}><label for="${uid}-${i}" title="${i} ${i === 1 ? "estrela" : "estrelas"}">${ESTRELA}</label>`).join("")}
+            ${[5,4.5,4,3.5,3,2.5,2,1.5,1,0.5].map(i => { const id = `${uid}-${String(i).replace(".", "m")}`; return `<input type="radio" id="${id}" name="estrelas" value="${i}"${minha && Number(minha.estrelas) === i ? " checked" : ""} ${EU ? "" : "disabled"}><label for="${id}" class="${i % 1 ? "e-esq" : "e-dir"}" title="${notaTxt(i)} ${i <= 1 ? "estrela" : "estrelas"}">${ESTRELA}</label>`; }).join("")}
           </div>
           <textarea name="texto" maxlength="280" rows="2" placeholder="uma review curtinha (opcional)" ${EU ? "" : "disabled"}>${minha ? esc(minha.texto || "") : ""}</textarea>
           <div class="linha-av">
@@ -646,7 +648,7 @@
           </form>`}
         </div>
       </section>
-      <section class="bloco">${rot("depois de ler", "Estrelas e reviews", "Dê de 1 a 5 estrelas e escreva uma review curtinha. Se contar alguma parte importante, marque \"tem spoiler\".")}
+      <section class="bloco">${rot("depois de ler", "Estrelas e reviews", "Dê de meia a 5 estrelas e escreva uma review curtinha. Se contar alguma parte importante, marque \"tem spoiler\".")}
         ${avaliacoesHTML("livro", L.id, L.titulo, avs, membros)}
       </section>`;
   }
@@ -1394,7 +1396,7 @@
       tenta(() => DB.editarFilme(Number(f.dataset.id), { genero: d.genero.trim(), sinopse: d.sinopse.trim(), poster_url: d.poster_url.trim(), streaming: d.streaming.trim(), drive_url: d.drive_url.trim(), trailer_url: d.trailer_url.trim() }), "Filme atualizado.");
     } else if (f.classList.contains("form-avaliar")) {
       const n = Number((f.querySelector("input[name=estrelas]:checked") || {}).value || 0);
-      if (!n) return aviso("Escolha de 1 a 5 estrelas.");
+      if (!n) return aviso("Escolha de meia a 5 estrelas.");
       tenta(() => DB.avaliar(f.dataset.tipo, f.dataset.item, n, (d.texto || "").trim(), !!d.spoiler, d.vis !== "secreta"), d.vis === "secreta" ? "Review secreta salva" : "Avaliação salva ♡");
     } else if (f.id === "form-sugestao") {
       const base = sugEscolha

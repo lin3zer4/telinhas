@@ -986,3 +986,15 @@ body.sem-rolar{overflow:hidden}
 .pista-linha{z-index:1;background-color:#EFE4D2}
 .pista{margin-top:26px;margin-bottom:44px}
 @media (max-width:560px){.pista::before{inset:-16px -14px -38px -10px}}
+/* meia estrela: na exibição, metade da estrela pintada */
+.estrelas i.meia{position:relative}
+.estrelas i.meia span{position:absolute;left:0;top:0;bottom:0;width:50%;overflow:hidden;display:block}
+.estrelas i.meia span svg{width:200%;max-width:none;fill:var(--mostarda)}
+/* meia estrela: na escolha, cada estrela tem duas metades clicáveis */
+.escolher-estrelas{gap:0}
+.escolher-estrelas label{width:16px;height:32px;overflow:hidden;position:relative}
+.escolher-estrelas label svg{position:absolute;top:0;width:32px;height:32px;max-width:none}
+.escolher-estrelas label.e-esq svg{left:0}
+.escolher-estrelas label.e-dir svg{left:-16px}
+.escolher-estrelas label.e-dir{margin-right:4px}
+.escolher-estrelas label:hover svg{transform:none}

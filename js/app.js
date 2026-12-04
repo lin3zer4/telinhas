@@ -850,8 +850,7 @@
       const daPagina = itens.slice(estPag * porPag, estPag * porPag + porPag);
       const lombadas = daPagina.map(x => {
         const h = hashT(x.titulo), [bg, fg] = CORES_SUG[h % CORES_SUG.length], indicado = ind === x.id;
-        return `<button class="lombada ${ehL ? "l-capa" : "l-estojo"}${indicado ? " indicado" : ""}${estAberto === x.id ? " aberta" : ""}" type="button" data-lombada="${x.id}" style="--bg:${bg};--fg:${fg}" aria-label="${esc(x.titulo)}" aria-expanded="${estAberto === x.id}">
-          ${ehL ? "" : `<span class="e-faixa">dvd</span>`}
+        return `<button class="lombada l-capa${indicado ? " indicado" : ""}${estAberto === x.id ? " aberta" : ""}" type="button" data-lombada="${x.id}" style="--bg:${bg};--fg:${fg}" aria-label="${esc(x.titulo)}" aria-expanded="${estAberto === x.id}">
           <span class="e-capa">${x.capa_url ? `<img src="${esc(x.capa_url)}" alt="" loading="lazy">` : `<span class="e-ph">${esc(x.titulo)}</span>`}</span>
           ${indicado ? `<span class="l-estrela" aria-hidden="true">★</span>` : ""}
         </button>`;
@@ -865,7 +864,7 @@
         const fs = fans(x.id), euQuero = EU && fs.some(q => q.membro_id === EU.id), indicado = ind === x.id;
         return `
           <div class="est-ficha" data-ficha="${x.id}"${estAberto === x.id ? "" : " hidden"}>
-            <div class="est-capa${ehL ? "" : " estojo"}">${capaSug(x, hashT(x.titulo))}${indicado ? `<span class="fitinha">indicação de ${mesNome}</span>` : ""}</div>
+            <div class="est-capa">${capaSug(x, hashT(x.titulo))}${indicado ? `<span class="fitinha">indicação de ${mesNome}</span>` : ""}</div>
             <div class="est-info">
               <b class="sug-tit">${esc(x.titulo)}</b>
               ${x.titulo_original && x.titulo_original !== x.titulo ? `<span class="sug-orig">${esc(x.titulo_original)}</span>` : ""}

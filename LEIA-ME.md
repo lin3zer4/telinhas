@@ -60,6 +60,8 @@ O site é só um monte de arquivos, então o GitHub Pages serve igualzinho ao Ne
 7. Abra o link, entre no seu perfil e teste. Se estiver tudo certo, mande o link novo para as meninas. Elas entram com a mesma senha de sempre.
 8. Quando ninguém mais usar o link antigo, dá para apagar o site no Netlify (**Site configuration > Delete this site**).
 
+**Para atualizar depois:** se mudou CSS ou JS, troque também o `?v=...` no fim dos nomes dos arquivos no `index.html` (ex.: `?v=2026-12-04b` vira `?v=2027-01-10`). Assim o navegador das meninas pega a versão nova na hora, em vez de mostrar a antiga por uns minutos.
+
 **Para atualizar depois:** no repositório, **Add file > Upload files**, arraste os arquivos que mudaram (com o mesmo nome) e clique em **Commit changes**. O site se atualiza em 1 ou 2 minutos. Se usar o VS Code com GitHub, é só fazer *commit + push*.
 
 O site pede para o Google não listar as páginas (arquivo `robots.txt` e a etiqueta `noindex` no `index.html`). Então só entra quem tiver o link.

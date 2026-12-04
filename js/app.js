@@ -136,7 +136,20 @@
   }, true);
   // pisca-pisca em volta das fotos na tela "quem está aí?"
   const CORES_LUZ = [["#E0444E", "rgba(224,68,78,.6)"], ["#E2B13C", "rgba(226,177,60,.65)"], ["#5FB58F", "rgba(95,181,143,.6)"], ["#F6EBDD", "rgba(246,235,221,.7)"]];
-  const POS_LUZ = (() => { const p = [], m = [14, 32, 50, 68, 86]; m.forEach(v => p.push([v, -1.5])); m.forEach(v => p.push([101.5, v])); [...m].reverse().forEach(v => p.push([v, 101.5])); [...m].reverse().forEach(v => p.push([-1.5, v])); return p; })();
+  // pontos em volta do quadrado de cantos arredondados (raio 22%, igual à foto), bem juntinhos
+  const POS_LUZ = (() => {
+    const r = 22, o = 1.2, R = r + o, lado = 100 - 2 * r, arco = Math.PI * R / 2, total = 4 * lado + 4 * arco, n = 48, p = [];
+    for (let i = 0; i < n; i++) {
+      let d = (i / n) * total, x, y;
+      const seg = [[lado, t => [r + t, -o]], [arco, t => { const a = -Math.PI / 2 + t / R; return [100 - r + R * Math.cos(a), r + R * Math.sin(a)]; }],
+        [lado, t => [100 + o, r + t]], [arco, t => { const a = t / R; return [100 - r + R * Math.cos(a), 100 - r + R * Math.sin(a)]; }],
+        [lado, t => [100 - r - t, 100 + o]], [arco, t => { const a = Math.PI / 2 + t / R; return [r + R * Math.cos(a), 100 - r + R * Math.sin(a)]; }],
+        [lado, t => [-o, 100 - r - t]], [arco, t => { const a = Math.PI + t / R; return [r + R * Math.cos(a), r + R * Math.sin(a)]; }]];
+      for (const [len, f] of seg) { if (d <= len) { [x, y] = f(d); break; } d -= len; }
+      p.push([+x.toFixed(2), +y.toFixed(2)]);
+    }
+    return p;
+  })();
   function luzesNosPerfis(raiz) {
     raiz.querySelectorAll(".perfil > .av").forEach(av => {
       const w = document.createElement("span"); w.className = "av-luzes";

@@ -945,3 +945,7 @@ img.gorro{top:-.2em;left:-.14em;width:.66em}
 img.gorro{transform:scaleX(-1) rotate(-14deg);left:-.2em}
 .tema-natal .tv{width:clamp(180px,22vw,290px);left:2%;transform:rotate(-4deg);filter:drop-shadow(3px 5px 4px rgba(0,0,0,.35))}
 .tema-natal .livros{width:clamp(160px,19vw,250px);right:3%;transform:rotate(4deg);filter:drop-shadow(3px 5px 4px rgba(0,0,0,.35))}
+.sort-lnk{background:none;border:0;padding:0;font:inherit;font-size:.82rem;color:var(--tinta-suave);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sort-lnk:hover{color:var(--cereja)}
+.sort-pular{display:block;align-self:flex-start;text-align:left;margin:2px 0 8px}
+.sort-pulei{font-size:.8rem;color:var(--tinta-suave);margin:2px 0 8px}

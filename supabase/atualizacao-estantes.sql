@@ -14,7 +14,7 @@ create table if not exists indicacoes (
   mes text not null,                                  -- '2027-01'
   tipo text not null check (tipo in ('livro','filme')),
   membro_id uuid references membros on delete cascade,
-  sugestao_id bigint not null references sugestoes on delete cascade,
+  sugestao_id bigint references sugestoes on delete cascade,  -- vazio = "não vou indicar"
   criado_em timestamptz default now(),
   primary key (mes, tipo, membro_id)
 );
@@ -42,7 +42,7 @@ create policy "ler indicacoes" on indicacoes for select using (true);
 -- só dá para indicar um item da PRÓPRIA estante
 create policy "minha indicacao" on indicacoes for all to authenticated
   using (membro_id = eu())
-  with check (membro_id = eu() and exists (select 1 from sugestoes s where s.id = sugestao_id and s.sugerido_por = eu() and s.tipo = indicacoes.tipo));
+  with check (membro_id = eu() and (sugestao_id is null or exists (select 1 from sugestoes s where s.id = sugestao_id and s.sugerido_por = eu() and s.tipo = indicacoes.tipo)));
 create policy "ler sorteios" on sorteios for select using (true);
 -- o sorteado precisa ser uma das indicações daquele mês
 create policy "membro sorteia" on sorteios for insert to authenticated

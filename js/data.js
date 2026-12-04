@@ -298,18 +298,20 @@
       if (!sb) return mem.indicacoes.filter(i => i.mes === mes);
       return ok(await sb.from("indicacoes").select("*").eq("mes", mes));
     },
-    // sugestao_id = null tira a indicação
+    // sugestao_id = null tira a indicação; "pular" = não vou indicar este mês
     async indicar(mes, tipo, sugestao_id) {
+      const pular = sugestao_id === "pular";
       const { membro } = await this.sessao();
       if (!membro) throw new Error("Entre no seu perfil para indicar.");
       const sorteio = (await this.sorteios(mes)).find(x => x.tipo === tipo);
       if (sorteio) throw new Error("O sorteio deste mês já aconteceu.");
       if (!sb) {
         mem.indicacoes = mem.indicacoes.filter(i => !(i.mes === mes && i.tipo === tipo && i.membro_id === membro.id));
-        if (sugestao_id) mem.indicacoes.push({ mes, tipo, membro_id: membro.id, sugestao_id });
+        if (sugestao_id) mem.indicacoes.push({ mes, tipo, membro_id: membro.id, sugestao_id: pular ? null : sugestao_id });
         return;
       }
-      if (!sugestao_id) ok(await sb.from("indicacoes").delete().match({ mes, tipo, membro_id: membro.id }));
+      if (pular) ok(await sb.from("indicacoes").upsert({ mes, tipo, membro_id: membro.id, sugestao_id: null }));
+      else if (!sugestao_id) ok(await sb.from("indicacoes").delete().match({ mes, tipo, membro_id: membro.id }));
       else ok(await sb.from("indicacoes").upsert({ mes, tipo, membro_id: membro.id, sugestao_id }));
     },
     async sorteios(mes) {
@@ -320,7 +322,7 @@
     async sortear(mes, tipo) {
       const { membro } = await this.sessao();
       if (!membro) throw new Error("Entre no seu perfil para sortear.");
-      const ops = (await this.indicacoes(mes)).filter(i => i.tipo === tipo);
+      const ops = (await this.indicacoes(mes)).filter(i => i.tipo === tipo && i.sugestao_id);
       if (!ops.length) throw new Error("Ninguém indicou nada ainda.");
       const buf = new Uint32Array(1); crypto.getRandomValues(buf);
       const sugestao_id = ops[buf[0] % ops.length].sugestao_id;

@@ -131,3 +131,5 @@ O visual de sempre fica na branch `main`. O de Natal fica na branch `natal`, que
 **Voltar ao normal em janeiro:** mesma coisa, troque de volta para `main`.
 
 Mudou algo no site normal (`main`) durante dezembro? Peça para levar a mudança também para a `natal`.
+### Não vou indicar
+No sorteio, cada uma pode tocar em "não vou indicar livro/filme este mês". Ela sai da lista de "faltam indicar" e aparece em "não vão indicar". Para isso funcionar, o banco precisa da atualização `supabase/atualizacao-nao-indicar.sql`.

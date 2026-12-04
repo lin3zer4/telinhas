@@ -854,7 +854,14 @@
             ${EU && res.sorteado_por === EU.id ? `<button class="apagar" type="button" data-desfazer-sorteio="${tipo}">desfazer sorteio</button>` : ""}
           </div>`;
       }
-      const faltam = membros.filter(m => !ops.some(i => i.membro_id === m.id)).map(m => m.nome);
+      const doTipo = inds.filter(i => i.tipo === tipo);
+      const pularam = doTipo.filter(i => !i.sugestao_id).map(i => nome(i.membro_id)).filter(Boolean);
+      const faltam = membros.filter(m => !doTipo.some(i => i.membro_id === m.id)).map(m => m.nome);
+      const minhaInd = EU && doTipo.find(i => i.membro_id === EU.id);
+      const euPulei = minhaInd && !minhaInd.sugestao_id;
+      const btnPular = !EU ? "" : euPulei
+        ? `<p class="sort-pulei">você não vai indicar ${tipo} este mês · <button class="sort-lnk" type="button" data-pular="${tipo}" data-desfaz="1">mudei de ideia</button></p>`
+        : !minhaInd ? `<button class="sort-lnk sort-pular" type="button" data-pular="${tipo}">não vou indicar ${tipo} este mês</button>` : "";
       return `
         <div class="sort-col" data-col="${tipo}">
           <small>${titulo}</small>
@@ -862,6 +869,8 @@
             : `<p class="sug-msg">ninguém indicou ainda</p>`}
           <div class="sort-roleta" aria-live="polite"></div>
           ${faltam.length ? `<p class="sort-faltam">faltam indicar: ${esc(faltam.join(", "))}</p>` : ""}
+          ${pularam.length ? `<p class="sort-faltam">não vão indicar: ${esc(pularam.join(", "))}</p>` : ""}
+          ${btnPular}
           <button class="btn cheio" type="button" data-sortear="${tipo}" ${EU && ops.length ? "" : "disabled"}>${IC.dado}sortear o ${tipo}</button>
         </div>`;
     };
@@ -958,7 +967,7 @@
             <span class="sub">sorteio de ${mesNome} <small>${sa}</small></span>
             <button class="seta" type="button" data-mes-sorteio="1" aria-label="Próximo mês">›</button>
           </div>
-          <p class="sort-explica">Cada uma escolhe <b>1 livro</b> e <b>1 filme</b> da própria estante para concorrer. Quando todas tiverem indicado, alguém toca em sortear.</p>
+          <p class="sort-explica">Cada uma escolhe <b>1 livro</b> e <b>1 filme</b> da própria estante para concorrer. Quem não quiser participar toca em "não vou indicar". Quando todas tiverem respondido, alguém toca em sortear.</p>
           <div class="sort-cols">${coluna("livro")}${coluna("filme")}</div>
         </div>
       </section>
@@ -1233,6 +1242,10 @@
     if (t.dataset.indicar) {
       const atual = t.getAttribute("aria-pressed") === "true";
       return tenta(() => DB.indicar(sortMes, t.dataset.tipo, atual ? null : Number(t.dataset.indicar)), atual ? "Indicação retirada." : `Indicado para ${nomeMes(sortMes)}!`);
+    }
+    if (t.dataset.pular) {
+      const desfaz = !!t.dataset.desfaz;
+      return tenta(() => DB.indicar(sortMes, t.dataset.pular, desfaz ? null : "pular"), desfaz ? "Pronto, você pode indicar de novo." : `Tudo bem, sem ${t.dataset.pular} seu em ${nomeMes(sortMes)}.`);
     }
     if (t.dataset.sortear) return sortearAnimado(t.dataset.sortear, t);
     if (t.dataset.desfazerSorteio) {

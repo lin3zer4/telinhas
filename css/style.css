@@ -940,7 +940,7 @@ body.sem-rolar{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.luzinhas i{animation:none}}
 .tema-natal{background-image:linear-gradient(rgba(38,12,8,.38),rgba(38,12,8,.38)),var(--fundo-tema,none),var(--grao);background-size:cover,1100px auto,240px;background-repeat:no-repeat,repeat,repeat;background-attachment:fixed,scroll,scroll}
 .guirlanda{position:absolute;z-index:19;left:50%;top:-10px;transform:translateX(-50%);width:min(420px,72vw);pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
-.tema-natal .topo{padding-top:76px}
+.tema-natal .topo{padding-top:22px}
 .tema-natal .topo .conta{top:20px}
 img.gorro{width:.7em;left:-.22em;top:-.28em;transform:rotate(-14deg)}
 .tema-natal .pasta .png{filter:drop-shadow(2px 3px 2px rgba(0,0,0,.28))}
@@ -956,3 +956,5 @@ img.gorro{transform:scaleX(-1) rotate(-14deg);left:-.2em}
 .sort-pular{display:block;align-self:flex-start;text-align:left;margin:2px 0 8px}
 .sort-pulei{font-size:.8rem;color:var(--tinta-suave);margin:2px 0 8px}
 .creditos{text-align:center;font-size:.68rem;letter-spacing:.02em;color:var(--creme);opacity:.55;margin:-6px auto 18px;max-width:90%}
+.tema-natal .tv{top:58px}.tema-natal .livros{top:62px}
+.tema-natal .casa{padding-top:40px}

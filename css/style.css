@@ -842,3 +842,13 @@ body.sem-rolar{overflow:hidden}
 @media (max-width:560px){.est-ficha{flex-direction:column}.est-ficha .est-capa img,.est-ficha .est-capa .ph{width:110px;height:162px}}
 .est-ficha .est-capa{align-self:flex-start;width:fit-content}
 @media (max-width:560px){.est-ficha .est-capa.estojo img,.est-ficha .est-capa.estojo .ph{width:100px;height:142px}.est-fechar{background:#fffaf1;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;top:6px;right:6px}}
+
+/* DVDs de frente: estojo com a capa */
+.l-estojo{width:118px;height:auto;padding:0 5px 6px 9px;background:#1b2240;border-radius:4px;justify-content:flex-start;gap:0;margin-right:10px;box-shadow:inset 4px 0 0 rgba(255,255,255,.08),inset -2px 0 0 rgba(0,0,0,.3)}
+.l-estojo .e-faixa{display:block;width:100%;text-align:center;color:#fff;font-weight:600;font-size:.55rem;letter-spacing:.14em;text-transform:uppercase;padding:4px 0 3px}
+.l-estojo .e-capa{display:block;width:104px;height:150px;overflow:hidden;border-radius:2px;background:var(--bg)}
+.l-estojo .e-capa img{display:block;width:100%;height:100%;object-fit:cover}
+.l-estojo .e-ph{display:grid;place-items:center;height:100%;padding:8px;text-align:center;font-family:var(--serif);font-size:.95rem;line-height:1.1;color:var(--fg)}
+.l-estojo.aberta{transform:translateY(-18px) rotate(-3deg)}
+.l-estojo .l-estrela{top:-18px}
+@media (max-width:560px){.l-estojo{width:96px}.l-estojo .e-capa{width:82px;height:118px}}

@@ -839,6 +839,12 @@
         const h = hashT(x.titulo), [bg, fg] = CORES_SUG[h % CORES_SUG.length];
         const alt = ehL ? 150 + (h % 56) : 196, larg = ehL ? 30 + ((h >> 3) % 18) : 30;
         const indicado = ind === x.id;
+        // DVDs ficam de frente: o estojo com a capa (pôster do TMDB) virada para fora
+        if (!ehL) return `<button class="lombada l-estojo${indicado ? " indicado" : ""}${estAberto === x.id ? " aberta" : ""}" type="button" data-lombada="${x.id}" style="--bg:${bg};--fg:${fg}" aria-label="${esc(x.titulo)}" aria-expanded="${estAberto === x.id}">
+          <span class="e-faixa">dvd</span>
+          <span class="e-capa">${x.capa_url ? `<img src="${esc(x.capa_url)}" alt="" loading="lazy">` : `<span class="e-ph">${esc(x.titulo)}</span>`}</span>
+          ${indicado ? `<span class="l-estrela" aria-hidden="true">★</span>` : ""}
+        </button>`;
         return `<button class="lombada ${ehL ? "l-livro" : "l-dvd"}${indicado ? " indicado" : ""}${estAberto === x.id ? " aberta" : ""}" type="button" data-lombada="${x.id}" style="--h:${alt}px;--w:${larg}px;--bg:${bg};--fg:${fg}" ${x.capa_url ? `data-cor="${esc(x.capa_url)}"` : ""} aria-label="${esc(x.titulo)}" aria-expanded="${estAberto === x.id}">
           ${ehL ? "" : `<span class="l-faixa">dvd</span>`}
           <span class="l-tit">${esc(x.titulo)}</span>
@@ -850,7 +856,7 @@
         const fs = fans(x.id), euQuero = EU && fs.some(q => q.membro_id === EU.id), indicado = ind === x.id;
         return `
           <div class="est-ficha" data-ficha="${x.id}"${estAberto === x.id ? "" : " hidden"}>
-            <div class="est-capa${ehL ? "" : " estojo"}">${capaSug(x, k)}${indicado ? `<span class="fitinha">indicação de ${mesNome}</span>` : ""}</div>
+            <div class="est-capa${ehL ? "" : " estojo"}">${capaSug(x, hashT(x.titulo))}${indicado ? `<span class="fitinha">indicação de ${mesNome}</span>` : ""}</div>
             <div class="est-info">
               <b class="sug-tit">${esc(x.titulo)}</b>
               ${x.titulo_original && x.titulo_original !== x.titulo ? `<span class="sug-orig">${esc(x.titulo_original)}</span>` : ""}
@@ -871,7 +877,7 @@
         <div class="prateleira">
           <div class="prat-itens">${lombadas}</div>
           <div class="tabua" aria-hidden="true"></div>
-          <p class="prat-dica">toque numa lombada para puxar ${ehL ? "o livro" : "o DVD"}</p>
+          <p class="prat-dica">${ehL ? "toque numa lombada para puxar o livro" : "toque num DVD para ver mais"}</p>
           ${fichas}
         </div>`;
     };

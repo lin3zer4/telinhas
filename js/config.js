@@ -45,10 +45,10 @@ window.TELINHAS = {
     neve: true,    // neve caindo devagar (some para quem pede menos animação no celular)
     // adesivos natalinos de cada pasta (até 5 por pasta, posição automática)
     selos: {
-      programacao: ["fotos/natal/papai-noel.png", "fotos/natal/botao-xadrez.png", "fotos/natal/biscoitos.png", "fotos/natal/presente-kraft.png"],
-      filmes: ["fotos/natal/presentes.png", "fotos/natal/boneco-de-neve.png", "fotos/natal/presentes-vermelhos.png"],
-      livros: ["fotos/natal/arvore.png", "fotos/natal/urso.png"],
-    },
+        programacao: ["fotos/natal/selo-treno.png","fotos/natal/selo-caixa-correio.png","fotos/natal/selo-coelhos.png"],
+        filmes: ["fotos/natal/selo-cavalinho.png","fotos/natal/selo-christmas-island.png"],
+        livros: ["fotos/natal/selo-arvore-1963.png","fotos/natal/selo-arvore-8c.png"],
+      },
     // dá para trocar também as imagens grandes da capa (tv, livros, pasta):
     // imagens: { tv: "fotos/natal/tv.png" },
   },

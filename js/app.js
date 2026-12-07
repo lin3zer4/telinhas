@@ -627,7 +627,7 @@
     if (hoje < ini) { num = Math.round((ini - hoje) / DIA); txt = (num === 1 ? "dia" : "dias") + " para começar. Dá tempo de comprar ou pegar emprestado."; }
     else if (hoje <= fim) { num = Math.round((fim - hoje) / DIA); txt = (num === 1 ? "dia" : "dias") + " de leitura pela frente."; }
     else { num = "fim"; txt = "A leitura acabou. Bora pro encontro!"; }
-    const capa = L.capa ? `<img src="${esc(L.capa)}" alt="Capa de ${esc(L.titulo)}">` : `
+    const capa = L.capa ? `<img ${capaSrc(L.capa)} alt="Capa de ${esc(L.titulo)}">` : `
       <div class="art"><span class="au">${esc(L.autora)}</span>
         <svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="182" rx="78" ry="9" fill="#E9A93B"/><path d="M38 178 V102 A62 62 0 0 1 162 102 V178" fill="rgba(246,235,217,.08)" stroke="#F6EBD9" stroke-width="5"/><circle cx="100" cy="34" r="9" fill="none" stroke="#F6EBD9" stroke-width="5"/><path d="M60 104 A42 42 0 0 1 84 66" fill="none" stroke="#F6EBD9" stroke-width="4" stroke-linecap="round" opacity=".55"/><path d="M100 176 V132" stroke="#8F9258" stroke-width="5" stroke-linecap="round"/><path d="M100 150 Q80 140 76 122 Q96 126 100 150 Z" fill="#8F9258"/><circle cx="100" cy="122" r="12" fill="#C8323C"/></svg>
         <span class="ti">${esc(L.titulo)}</span></div><span class="flag">capa ilustrativa</span>`;
@@ -1204,7 +1204,7 @@
     const todas = [...avLp.map(a => ({ ...a, sobre: L.titulo })), ...avFp.map(a => ({ ...a, sobre: (fs.find(f => String(f.id) === a.item) || {}).titulo_br || "" }))];
     const reviews = todas.filter(a => (a.texto || "").trim());
     const chips = l => l.length ? `<div class="w-gente">${l.map(x => `<span class="w-p">${avatar(x.nome, "w-av", x.icone)}<b>${esc(x.nome)}</b></span>`).join("")}</div>` : "";
-    const capa = L.capa ? `<img src="${esc(L.capa)}" alt="Capa de ${esc(L.titulo)}">` : `<div class="w-capa-ph">${esc(L.titulo || "")}</div>`;
+    const capa = L.capa ? `<img ${capaSrc(L.capa)} alt="Capa de ${esc(L.titulo)}">` : `<div class="w-capa-ph">${esc(L.titulo || "")}</div>`;
     const numeros = [
       [L.titulo ? 1 : 0, "livro"], [L.capitulos || 0, "capítulos"], [fs.length, fs.length === 1 ? "filme" : "filmes"],
       [evs.length, evs.length === 1 ? "encontro" : "encontros"], [todas.length, "avaliações"], [reviews.length, reviews.length === 1 ? "review" : "reviews"],

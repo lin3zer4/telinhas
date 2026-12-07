@@ -391,7 +391,9 @@
   // eventos de um mês: os do próprio mês e o encontro de discussão dele (que pode cair no mês seguinte)
   function eventosDoMes(eventos, chave) {
     const H = C.historico || [], h = H.find(x => x.mes === chave);
-    return eventos.filter(e => (h && e.data === h.encontro) || (e.data.slice(0, 7) === chave && !H.some(x => x !== h && x.encontro === e.data)));
+    // mês com livro ainda não concluído: o próximo encontro depois do início é a discussão dele
+    const L = !h && livroDe(chave), enc = L && encontroDoLivro(eventos, L);
+    return eventos.filter(e => (h && e.data === h.encontro) || (enc && e.id === enc.id) || (e.data.slice(0, 7) === chave && !H.some(x => x !== h && x.encontro === e.data)));
   }
 
   // a Programação mostra o mês que está aberto no calendário

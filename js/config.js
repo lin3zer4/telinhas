@@ -248,6 +248,7 @@ window.TELINHAS = {
       { mes: "2026-12", tipo: "filme", sugestao_id: 61, sorteado_por: "m1" },
     ],
     eventos: [
+      { id: 3, data: "2027-01-30", titulo: "Discussão: Vox + filmes", tipo: "encontro", descricao: "", local: "a combinar" },
       { id: 2, data: "2026-12-05", titulo: "Discussão: A Redoma de Vidro + filmes", tipo: "encontro", descricao: "", local: "a combinar" },
     ],
     filmes: [

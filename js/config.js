@@ -129,10 +129,33 @@ window.TELINHAS = {
     cuidado: "O livro trata de depressão, internação psiquiátrica e tentativa de suicídio. Se a leitura pesar, tudo bem pausar ou conversar com as amigas. No Brasil, o CVV atende de graça, 24 horas, pelo telefone 188 ou pelo chat em cvv.org.br.",
   },
 
+  // --- Histórico (wrapped) -------------------------------------------
+  // Cada mês que acabou entra aqui. Ele sai da Programação e vira uma página
+  // no wrapped (#wrapped), com livro, filmes, encontro, estrelas e reviews.
+  // Na virada do mês, copie os dados do livro que acabou para cá antes de
+  // trocar o "livro" lá em cima. "encontro" é a data da discussão do mês.
+  historico: [
+    {
+      mes: "2026-11",
+      encontro: "2026-12-05",
+      livro: { id: "redoma-de-vidro", titulo: "A Redoma de Vidro", autora: "Sylvia Plath", capa: "fotos/capa-redoma-de-vidro.jpg", capitulos: 20 },
+      citacao: "Não teria feito a menor diferença se ela tivesse me dado uma passagem para a Europa ou um cruzeiro ao redor do mundo, porque onde quer que eu estivesse, fosse o convés de um navio, um café parisiense ou Bangcoc, estaria sempre sob a mesma redoma de vidro, sendo lentamente cozida em meu próprio ar viciado.",
+    },
+  ],
+
   // --- Próximos livros (aparecem nas setinhas da pasta Livros) -----
   // Copie o modelo, troque os dados e tire as barras do começo:
   // { mes: "2026-12", titulo: "", autora: "", capa: "fotos/capa-x.jpg", drive_url: "", sinopse: "", inicio: "2026-12-01", fim: "2026-12-31" },
-  proximosLivros: [],
+  // O livro sorteado já entra sozinho na página Livros. Aqui dá para completar
+  // o que o sorteio não traz (capítulos, link do drive, sinopse, metas...).
+  // O "id" precisa continuar o mesmo depois, porque guarda capítulos e estrelas.
+  proximosLivros: [
+    {
+      mes: "2026-12", id: "vox",
+      sinopse: "Nos Estados Unidos, um novo governo decide que as mulheres só podem falar cem palavras por dia, contadas por um bracelete no pulso que dá choque a cada palavra a mais. A linguista Jean McClellan, que antes estudava a fala e o cérebro, agora vive calada em casa enquanto vê a filha crescer quase sem palavras. Quando o governo precisa da ajuda dela, Jean vê uma chance de virar o jogo.",
+      // capitulos: 0,   // ponha aqui o número de capítulos para ligar os marcadores
+    },
+  ],
 
   // --- Calendário ---------------------------------------------------
   calendario: {
@@ -154,6 +177,9 @@ window.TELINHAS = {
   // --- Filmes -------------------------------------------------------
   filmesMes: "2026-11",        // mês que a pasta Filmes abre primeiro
   filmesMesNome: "novembro",
+  // lugar reservado na pasta Filmes enquanto um filme do sorteio não chega
+  // (ex.: alguém trocou a indicação). Some sozinho quando o filme entrar.
+  filmesAguardando: { "2026-12": ["indicação do carlinhos"] },
 
   // --- Regras -------------------------------------------------------
   regras: [
@@ -181,9 +207,33 @@ window.TELINHAS = {
       { id: "m9", nome: "stella", dia_aniversario: null, mes_aniversario: null },
     ],
     sugestoes: [
+      { id: 60, tipo: "livro", titulo: "Vox", titulo_original: "", autor: "Christina Dalcher", ano: 2018, capa_url: "https://covers.openlibrary.org/b/id/10187413-M.jpg", nota: "", fonte: "manual", fonte_id: null, sugerido_por: "m5", criado_em: "2026-11-25T12:00:00Z" },
+      { id: 61, tipo: "filme", titulo: "Os Rejeitados", titulo_original: "The Holdovers", autor: "Alexander Payne", ano: 2023, pais: "EUA", genero: "drama, comédia", capa_url: "", sinopse: "", nota: "", fonte: "manual", fonte_id: null, sugerido_por: "m6", criado_em: "2026-11-25T12:00:00Z" },
       { id: 50, tipo: "livro", titulo: "A Hora da Estrela", titulo_original: "", autor: "Clarice Lispector", ano: 1977, capa_url: "", nota: "curtinho e perfeito pra um mês corrido", fonte: "manual", fonte_id: null, sugerido_por: "m3", criado_em: "2026-11-20T12:00:00Z" },
       { id: 52, tipo: "livro", titulo: "Mulherzinhas", titulo_original: "Little Women", autor: "Louisa May Alcott", ano: 1868, capa_url: "", nota: "", fonte: "manual", fonte_id: null, sugerido_por: "m1", criado_em: "2026-11-21T12:00:00Z" },
       { id: 51, tipo: "filme", titulo: "Retrato de uma Jovem em Chamas", titulo_original: "Portrait de la jeune fille en feu", autor: "Céline Sciamma", ano: 2019, pais: "França", capa_url: "", nota: "", fonte: "manual", fonte_id: null, sugerido_por: "m1", criado_em: "2026-11-22T12:00:00Z" },
+    ],
+    presencas: [
+      { evento_id: 2, membro_id: "m1", status: "vou" }, { evento_id: 2, membro_id: "m2", status: "vou" }, { evento_id: 2, membro_id: "m3", status: "vou" },
+      { evento_id: 2, membro_id: "m4", status: "vou" }, { evento_id: 2, membro_id: "m6", status: "vou" }, { evento_id: 2, membro_id: "m8", status: "vou" },
+    ],
+    leitura: ["m1", "m2", "m3", "m4", "m5", "m6", "m8", "m9"].map(id => ({ livro: "redoma-de-vidro", membro_id: id, capitulo: 21 })),
+    avaliacoes: [
+      { tipo: "livro", item: "redoma-de-vidro", membro_id: "m1", estrelas: 4, texto: "", publica: true },
+      { tipo: "livro", item: "redoma-de-vidro", membro_id: "m2", estrelas: 2.5, texto: "pesado, mas a escrita é linda", publica: true },
+      { tipo: "livro", item: "redoma-de-vidro", membro_id: "m3", estrelas: 3, texto: "a figueira não sai da cabeça", publica: true },
+      { tipo: "filme", item: "1", membro_id: "m1", estrelas: 5, texto: "", publica: true },
+      { tipo: "filme", item: "1", membro_id: "m3", estrelas: 4.5, texto: "", publica: true },
+      { tipo: "filme", item: "2", membro_id: "m2", estrelas: 5, texto: "a trilha sonora carregou o filme", publica: true },
+      { tipo: "filme", item: "2", membro_id: "m4", estrelas: 4, texto: "", publica: true },
+    ],
+    indicacoes: [
+      { mes: "2026-12", tipo: "livro", membro_id: "m5", sugestao_id: 60 },
+      { mes: "2026-12", tipo: "filme", membro_id: "m6", sugestao_id: 61 },
+    ],
+    sorteios: [
+      { mes: "2026-12", tipo: "livro", sugestao_id: 60, sorteado_por: "m1" },
+      { mes: "2026-12", tipo: "filme", sugestao_id: 61, sorteado_por: "m1" },
     ],
     eventos: [
       { id: 2, data: "2026-12-05", titulo: "Discussão: A Redoma de Vidro + filmes", tipo: "encontro", descricao: "", local: "a combinar" },

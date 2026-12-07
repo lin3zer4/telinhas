@@ -117,6 +117,7 @@ Enquanto isso não estiver pronto, dá para sugerir filmes em "não achou? preen
 
 ## Todo mês
 
+0. Quando o mês acabar, copie o livro dele para `historico` em `js/config.js` (id, título, autora, capa, capítulos, a data do encontro e a citação). Ele sai da Programação e vira um wrapped na página `#wrapped`.
 1. Em `js/config.js`, troque o bloco `livro` (título, autora, datas, perguntas) com as metas da semana. O calendário se atualiza sozinho.
 2. Troque `filmesMes` e `filmesMesNome` para abrir uma nova votação.
 3. Eventos, filmes, votos, presenças, capítulos e aniversários são feitos pelo próprio site e ficam salvos no Supabase.

@@ -214,7 +214,7 @@
     for (let d = data(L.inicio); d <= data(L.fim); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) add(iso(d), { lendo: true });
     add(L.inicio, { tipo: "inicio", nota: "início" });
     Object.entries(L.metas || {}).forEach(([k, n]) => add(k, { meta: n }));
-    add(L.fim, { meta: `fim! cap. ${L.capitulos}` });
+    add(L.fim, { meta: L.capitulos ? `fim! cap. ${L.capitulos}` : "fim da leitura" });
     calEventos.forEach(e => {
       if (e.tipo === "encontro") add(e.data, { tipo: "encontro", nota: "discussão" });
       else if (e.tipo === "filme") add(e.data, { tipo: "filme", nota: "sessão" });
@@ -271,7 +271,7 @@
   // ---------- os dois grandes momentos: início da leitura e encontro ----------
   const porExtenso = d => `${d.getDate()} de ${MESES[d.getMonth()]}`;
   const faltaTxt = d => { const n = Math.round((d - hoje) / DIA); return n > 1 ? `faltam ${n} dias` : n === 1 ? "é amanhã!" : n === 0 ? "é hoje!" : ""; };
-  function encontroDoLivro(eventos) { return eventos.find(e => e.tipo === "encontro" && data(e.data) >= data(C.livro.inicio)); }
+  function encontroDoLivro(eventos) { return eventos.find(e => e.tipo === "encontro" && data(e.data) >= data(C.livro.inicio) && !(C.historico || []).some(h => h.encontro === e.data)); }
 
   function destaques(eventos, presencas, membros, filmesMes = [], cks = []) {
     const L = C.livro, ini = data(L.inicio), fim = data(L.fim), enc = encontroDoLivro(eventos);
@@ -296,7 +296,7 @@
           <p class="pauta-tit">na pauta</p>
           <ul class="pauta">
             <li><span class="ic">${ICONES.livro}</span><span><b>${esc(L.titulo)}</b><em>${esc(L.autora)}</em></span></li>
-            ${filmesMes.map(f => `<li><span class="ic">${ICONES.filme}</span><span><b>${esc(f.titulo)}</b><em>${f.criado_por && nomeDe(f.criado_por) ? "a escolha " + daDe(nomeDe(f.criado_por)) : "filme do mês"}</em></span></li>`).join("")}
+            ${filmesMes.map(f => `<li><span class="ic">${ICONES.filme}</span><span><b>${esc(f.titulo)}</b><em>${f.nota === SORTEADO && nomeDe(f.criado_por) ? "sorteado · indicação " + daDe(nomeDe(f.criado_por)) : f.criado_por && nomeDe(f.criado_por) ? "a escolha " + daDe(nomeDe(f.criado_por)) : "filme do mês"}</em></span></li>`).join("")}
           </ul>
           ${enc.descricao ? `<p class="obs">${esc(enc.descricao)}</p>` : ""}
           <div class="quem">${ps.length ? ps.map(p => `<span class="${p.status}">${esc(nome(p.membro_id))}</span>`).join("") : `<span>${d < hoje ? "ninguém marcou presença" : "ninguém confirmou ainda"}</span>`}</div>
@@ -316,7 +316,7 @@
             <h3>${porExtenso(ini)}</h3>
             <p class="ds">${SEMANA[ini.getDay()]} · até ${porExtenso(fim)}</p>
             <p class="livro-tit"><b>${esc(L.titulo)}</b>, ${esc(L.autora)}</p>
-            <p class="muted">${L.capitulos} capítulos, cerca de ${porSemana} por semana.</p>
+            <p class="muted">${L.capitulos ? `${L.capitulos} capítulos, cerca de ${porSemana} por semana.` : "leitura do mês inteiro."}</p>
             ${L.inicio.slice(0, 7) < CHECKIN_DESDE ? "" : `<div class="quem">${cks.some(c => c.vai) ? cks.filter(c => c.vai).map(c => `<span class="vou">${esc(nomeDe(c.membro_id))}</span>`).join("") : `<span>ninguém fez check-in ainda</span>`}</div>
             ${livroFeito ? "" : `<a class="lnk-ck" href="#livros">fazer meu check-in →</a>`}`}
           </div>
@@ -330,10 +330,10 @@
             <small>filmes de ${esc(C.filmesMesNome)}</small>
             <div class="metades">${filmesMes.map(f => `
               <div class="metade">
-                <span class="quem-esc">${f.tipo === "escolha" && nomeDe(f.criado_por) ? "escolha " + daDe(nomeDe(f.criado_por)) : "votação"}</span>
+                <span class="quem-esc">${f.nota === SORTEADO ? (nomeDe(f.criado_por) ? "indicação " + daDe(nomeDe(f.criado_por)) : "sorteado") : f.tipo === "escolha" && nomeDe(f.criado_por) ? "escolha " + daDe(nomeDe(f.criado_por)) : "votação"}</span>
                 <b>${esc(f.titulo_br || f.titulo)}</b>
                 <span class="ficha-f">${esc([f.ano, f.pais].filter(Boolean).join(" · "))}</span>
-                ${f.nota ? `<span class="nota-f">${esc(f.nota)}</span>` : ""}
+                ${f.nota && f.nota !== SORTEADO ? `<span class="nota-f">${esc(f.nota)}</span>` : ""}
               </div>`).join("")}
             </div>
           </div>
@@ -341,8 +341,8 @@
       </div>`;
   }
 
-  function fichas(eventos, presencas, membros) {
-    if (!eventos.length) return `<p class="vazio-msg">Nenhum evento ainda. Crie o primeiro aqui embaixo.</p>`;
+  function fichas(eventos, presencas, membros, soProximos) {
+    if (!eventos.length) return soProximos ? `<p class="vazio-msg">Nada marcado daqui para frente. O que já rolou está no <a href="#wrapped">wrapped</a>.</p>` : `<p class="vazio-msg">Nenhum evento ainda. Crie o primeiro aqui embaixo.</p>`;
     const nome = id => (membros.find(m => m.id === id) || {}).nome || "alguém";
     const ROT = { vou: "vou", talvez: "talvez", nao: "não vou" };
     return `<div class="fichas">${eventos.map(e => {
@@ -382,12 +382,45 @@
     </details>`;
 
   async function programacao() {
-    const [eventos, presencas, membros, filmesMes, cks] = await Promise.all([DB.eventos(), DB.presencas(), DB.membros(), DB.filmes(C.filmesMes), DB.checkins(C.livro.inicio.slice(0, 7))]);
+    const [eventos, presencas, membros, filmesMes, cks] = await Promise.all([DB.eventos(), DB.presencas(), DB.membros(), filmesDoMes(C.filmesMes), DB.checkins(C.livro.inicio.slice(0, 7))]);
+    // o que já passou vai para o wrapped; aqui ficam só os próximos
+    const ativos = eventos.filter(e => data(e.data) >= hoje);
+    const mesAtual = C.livro.inicio.slice(0, 7);
+    const topo = mesConcluido(mesAtual) ? fimDeMes(mesAtual, ativos) : destaques(eventos, presencas, membros, filmesMes, cks);
     return `
       ${cab("Programação", "")}
-      <section class="bloco colado">${destaques(eventos, presencas, membros, filmesMes, cks)}</section>
+      <section class="bloco colado">${topo}</section>
       <section class="bloco">${calendario(eventos)}</section>
-      <section class="bloco">${rot("confirmados", "Agenda", "Confirme presença em cada um. Todo mundo vê quem vai.")}${fichas(eventos, presencas, membros)}${formEvento()}</section>`;
+      <section class="bloco">${rot("confirmados", "Agenda", "Confirme presença em cada um. Todo mundo vê quem vai.")}${fichas(ativos, presencas, membros, true)}${formEvento()}</section>`;
+  }
+
+  // quando o mês acaba: um convite para o wrapped e o próximo mês "a definir"
+  function fimDeMes(chave, ativos) {
+    const [a, m] = chave.split("-").map(Number), prox = new Date(a, m, 1);
+    const enc = ativos.find(e => e.tipo === "encontro");
+    return `
+      <div class="destaques">
+        <a class="papel convite c-wrap" href="#wrapped">
+          <div class="arte"><span class="dd">✓</span><span class="mm">${MES3[m - 1]}</span></div>
+          <div class="txt">
+            <div class="topo-convite"><span class="tags"><span class="tag concluido">concluído ✓</span></span></div>
+            <small>${MESES[m - 1]} acabou</small>
+            <h3>o wrapped de ${MESES[m - 1]}</h3>
+            <p class="muted">Livro, filmes, encontro, estrelas e reviews do mês, tudo num lugar só.</p>
+            <span class="lnk-ck">ver o wrapped →</span>
+          </div>
+        </a>
+        <article class="papel convite c-prox">
+          <div class="arte">${ICONES.livro}<span class="mm">${MES3[prox.getMonth()]}</span></div>
+          <div class="txt">
+            <div class="topo-convite"><span class="tags"><span class="tag livro">livro</span><span class="tag filme">filmes</span></span><span class="selinho">a definir</span></div>
+            <small>próximo mês</small>
+            <h3>${MESES[prox.getMonth()]}</h3>
+            <p class="muted">${enc ? `Próximo encontro: ${porExtenso(data(enc.data))}.` : "O livro e os filmes saem do sorteio."}</p>
+            <a class="lnk-ck" href="#sorteio">ir para o sorteio →</a>
+          </div>
+        </article>
+      </div>`;
   }
 
   // ---------- filmes (dá para trocar de mês) ----------
@@ -397,7 +430,7 @@
   async function filmes() {
     if (!filmesVer) filmesVer = C.filmesMes;
     const [ano, mes] = filmesVer.split("-").map(Number);
-    const lista = await DB.filmes(filmesVer);
+    const lista = await filmesDoMes(filmesVer);
     const ids = lista.map(f => f.id);
     const [votos, membros, avs] = await Promise.all([DB.votos(ids), DB.membros(), DB.avaliacoes("filme", ids)]);
     const nome = id => (membros.find(m => m.id === id) || {}).nome || "";
@@ -418,7 +451,7 @@
     const card = (f, i) => {
       const [bg, fg] = cores[i % cores.length], n = conta(f.id);
       const quem = votos.filter(v => v.filme_id === f.id).map(v => nome(v.membro_id)).filter(Boolean);
-      const dono = f.tipo === "escolha" && nome(f.criado_por) ? "escolha " + daDe(nome(f.criado_por)) : f.tipo === "escolha" ? "escolha" : "votação";
+      const dono = f.nota === SORTEADO ? "sorteado" + (nome(f.criado_por) ? " · indicação " + daDe(nome(f.criado_por)) : "") : f.tipo === "escolha" && nome(f.criado_por) ? "escolha " + daDe(nome(f.criado_por)) : f.tipo === "escolha" ? "escolha" : "votação";
       const capa = f.poster_url
         ? `<img src="${esc(f.poster_url)}" alt="Pôster de ${esc(f.titulo)}" loading="lazy">`
         : `<div class="ph" style="background:${bg};color:${fg}"><span class="k">${dono}</span><span class="t">${esc(f.titulo)}</span><span class="k">${esc([f.ano, f.pais].filter(Boolean).join(" · "))}</span></div>`;
@@ -434,7 +467,7 @@
     // ficha de cada filme: sinopse, dados e onde ver, tudo num lugar só
     const ficha = (f, i) => {
       const [bg, fg] = cores[i % cores.length];
-      const dono = f.tipo === "escolha" && nome(f.criado_por) ? "escolha " + daDe(nome(f.criado_por)) : f.tipo === "escolha" ? "escolha" : "opção da votação";
+      const dono = f.nota === SORTEADO ? "sorteado" + (nome(f.criado_por) ? " · indicação " + daDe(nome(f.criado_por)) : "") : f.tipo === "escolha" && nome(f.criado_por) ? "escolha " + daDe(nome(f.criado_por)) : f.tipo === "escolha" ? "escolha" : "opção da votação";
       const dados = [["gênero", f.genero], ["direção", f.diretor], ["ano", f.ano], ["país", f.pais]].filter(([, v]) => v);
       return `
         <article class="papel ficha-filme">
@@ -464,16 +497,22 @@
         </article>`;
     };
     const vago = (k, t, i) => { const [bg, fg] = cores[i % cores.length]; return `<div class="poster vago"><div class="p"><div class="ph" style="background:${bg};color:${fg}"><span class="k">${k}</span><span class="q">?</span><span class="k">a definir</span></div></div><div class="meta"><b>${t}</b>ainda não escolhido</div></div>`; };
-    let cards = escolhas.map(card);
+    // a partir de dezembro/2026 os filmes saem do sorteio: sem votação, só os sorteados e o que falta
+    const doSorteio = filmesVer >= SORTEIO_DESDE;
+    let cards = doSorteio ? lista.map(card) : escolhas.map(card);
+    // lugares que ainda faltam (config.filmesAguardando diz de quem é cada um)
+    const aguardando = ((C.filmesAguardando || {})[filmesVer] || []).slice(0, Math.max(0, 2 - lista.length));
+    if (doSorteio) for (let k = lista.length; k < 2; k++) { const t = aguardando[k - lista.length] || (k ? "segundo filme" : "filme do sorteio"); cards.push(vago(t, t, cards.length)); }
     // cada aniversariante do mês tem o seu lugar (abril tem três)
+    if (!doSorteio) 
     anivs.filter(a => !escolhas.some(f => f.criado_por === a.id))
       .forEach(a => cards.push(vago("escolha " + daDe(a.nome), "escolha " + daDe(a.nome), cards.length)));
-    if (temVotacao) {
+    if (temVotacao && !doSorteio) {
       cards = cards.concat(votacao.map((f, i) => card(f, escolhas.length + i)));
       for (let k = votacao.length; k < 3; k++) cards.push(vago("opção " + (k + 1), "espaço livre", cards.length));
     }
     const temFora = votacao.some(f => f.fora_dos_eua);
-    const aviso = !temVotacao ? `<div class="aviso">sem votação neste mês</div>`
+    const aviso = doSorteio ? `<a class="aviso" href="#sorteio">os filmes do mês saem do sorteio →</a>` : !temVotacao ? `<div class="aviso">sem votação neste mês</div>`
       : `<div class="aviso${votacao.length && !temFora ? " falta" : ""}">${votacao.length && !temFora ? "falta pelo menos 1 filme de fora dos EUA na votação" : "pelo menos 1 filme de fora dos EUA"} · cada pessoa tem 1 voto</div>`;
     return `
       ${cab("Filmes", "pipoca pronta?")}
@@ -485,7 +524,7 @@
             <div class="sub">${MESES[mes - 1]} <small>${ano}</small></div>
             <button class="seta" type="button" data-mes-filme="1" aria-label="Próximo mês">›</button>
           </div>
-          <p class="regra-mes">${regra}</p>
+          <p class="regra-mes">${doSorteio ? "filmes sorteados entre as indicações das estantes" : regra}</p>
           <div class="posters">${cards.join("")}</div>
           ${aviso}
           <a class="lnk-sug" href="#estantes">ideias nas estantes →</a>
@@ -590,7 +629,7 @@
     if (hoje < ini) { num = Math.round((ini - hoje) / DIA); txt = (num === 1 ? "dia" : "dias") + " para começar. Dá tempo de comprar ou pegar emprestado."; }
     else if (hoje <= fim) { num = Math.round((fim - hoje) / DIA); txt = (num === 1 ? "dia" : "dias") + " de leitura pela frente."; }
     else { num = "fim"; txt = "A leitura acabou. Bora pro encontro!"; }
-    const capa = L.capa ? `<img src="${esc(L.capa)}" alt="Capa de ${esc(L.titulo)}">` : `
+    const capa = L.capa ? `<img ${capaSrc(L.capa)} alt="Capa de ${esc(L.titulo)}">` : `
       <div class="art"><span class="au">${esc(L.autora)}</span>
         <svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="182" rx="78" ry="9" fill="#E9A93B"/><path d="M38 178 V102 A62 62 0 0 1 162 102 V178" fill="rgba(246,235,217,.08)" stroke="#F6EBD9" stroke-width="5"/><circle cx="100" cy="34" r="9" fill="none" stroke="#F6EBD9" stroke-width="5"/><path d="M60 104 A42 42 0 0 1 84 66" fill="none" stroke="#F6EBD9" stroke-width="4" stroke-linecap="round" opacity=".55"/><path d="M100 176 V132" stroke="#8F9258" stroke-width="5" stroke-linecap="round"/><path d="M100 150 Q80 140 76 122 Q96 126 100 150 Z" fill="#8F9258"/><circle cx="100" cy="122" r="12" fill="#C8323C"/></svg>
         <span class="ti">${esc(L.titulo)}</span></div><span class="flag">capa ilustrativa</span>`;
@@ -638,15 +677,15 @@
           <div class="info">
             <span class="t">${esc(L.titulo)}</span><span class="a">${esc(L.autora)}</span>
             ${L.citacao ? `<blockquote class="citacao">“${esc(L.citacao)}”</blockquote>` : ""}
-            <p>${esc(L.sinopse)}</p>
+            ${L.sinopse ? `<p>${esc(L.sinopse)}</p>` : ""}
             ${L.drive_url ? `<div class="ff-onde livro-onde"><span class="ff-onde-t">onde ler</span><a class="lnk drive" href="${esc(L.drive_url)}" target="_blank" rel="noopener">${IC.livro}ler no drive</a></div>` : ""}
-            <dl class="dados">${L.ficha.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+            <dl class="dados">${(L.ficha || []).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
             <div class="contagem"><b>${num}</b><span>${txt}</span></div>
           </div>
         </div>
       </section>
       ${chaveAtual < CHECKIN_DESDE ? "" : `<section class="bloco">${rot("check-in", "Quem vai ler", "Todo mês cada uma diz se vai participar da leitura. Dá para mudar quando quiser.")}${checkinHTML(chaveAtual, L.titulo, cks, membros)}</section>`}
-      <section class="bloco">${rot("marcadores", "Onde cada um está", metaCap ? `A meta de hoje é chegar no capítulo ${metaCap}.` : "Quando a leitura começar, marque aqui o seu capítulo.")}
+      ${!L.capitulos ? `<section class="bloco">${rot("marcadores", "Onde cada um está", "Os marcadores aparecem quando o número de capítulos estiver no site.")}</section>` : `<section class="bloco">${rot("marcadores", "Onde cada um está", metaCap ? `A meta de hoje é chegar no capítulo ${metaCap}.` : "Quando a leitura começar, marque aqui o seu capítulo.")}
         <div class="papel marcadores">
           ${pistaHTML()}
           ${EU && meu > L.capitulos ? `
@@ -662,7 +701,7 @@
             ${EU ? `<button class="btn mini terminei-btn" type="button" data-cap-fim="${L.capitulos + 1}">${IC.check}terminei a leitura</button>` : ""}
           </form>`}
         </div>
-      </section>
+      </section>`}
       <section class="bloco">${rot("depois de ler", "Estrelas e reviews", "Dê de meia a 5 estrelas e escreva uma review curtinha. Se contar alguma parte importante, marque \"tem spoiler\".")}
         ${avaliacoesHTML("livro", L.id, L.titulo, avs, membros)}
       </section>`;
@@ -860,6 +899,7 @@
     let k = 0; const giro = setInterval(() => { roleta.textContent = titulos[k++ % titulos.length]; }, 90);
     try {
       const id = await DB.sortear(sortMes, tipo);
+      mesPronto = false; // o livro/filme sorteado já passa a valer nas outras páginas
       await new Promise(r => setTimeout(r, 1400));
       clearInterval(giro);
       const x = (await DB.sugestoes()).find(s => s.id === id);
@@ -1136,19 +1176,166 @@
   // depois de arrastar, o toque não conta como clique (não abre livro nem troca de dona sem querer)
   app.addEventListener("click", e => { if (engoleClique && e.isTrusted) { engoleClique = false; e.stopPropagation(); e.preventDefault(); } }, true);
 
+  // ---------- wrapped: o que já rolou, mês a mês ----------
+  // Cada mês concluído fica em config.historico. Os números vêm do Supabase.
+  const historico = () => (C.historico || []).slice().sort((a, b) => b.mes.localeCompare(a.mes));
+  const mesConcluido = chave => (C.historico || []).some(h => h.mes === chave);
+  let wrapVer = null;
+  const media = l => l.length ? l.reduce((t, a) => t + Number(a.estrelas), 0) / l.length : 0;
+  const nota1 = n => n.toFixed(1).replace(".", ",");
+
+  async function wrapped() {
+    const H = historico();
+    if (!H.length) return `${cab("Wrapped", "o que já rolou")}<p class="vazio-msg">Ainda não tem nenhum mês concluído.</p>`;
+    if (!wrapVer || !H.some(h => h.mes === wrapVer)) wrapVer = H[0].mes;
+    const W = H.find(h => h.mes === wrapVer), L = W.livro || {};
+    const [ano, mes] = W.mes.split("-").map(Number), nomeMes = MESES[mes - 1];
+    const [membros, fs, eventos, presencas, leit] = await Promise.all([DB.membros(), DB.filmes(W.mes), DB.eventos(), DB.presencas(), L.id ? DB.leitura(L.id) : []]);
+    const [avL, avF] = await Promise.all([L.id ? DB.avaliacoes("livro", [L.id]) : [], DB.avaliacoes("filme", fs.map(f => f.id))]);
+    const M = id => membros.find(x => x.id === id) || { nome: "alguém" };
+    const pub = l => l.filter(a => a.publica !== false);
+    // eventos do mês (e o encontro de discussão, que pode cair no mês seguinte)
+    const doMes = e => e.data === W.encontro || (e.data.slice(0, 7) === W.mes && !H.some(h => h !== W && h.encontro === e.data));
+    const evs = eventos.filter(doMes).filter(e => data(e.data) < hoje);
+    const enc = evs.find(e => e.tipo === "encontro");
+    const foram = enc ? presencas.filter(p => p.evento_id === enc.id && p.status === "vou").map(p => M(p.membro_id)) : [];
+    const terminaram = L.capitulos ? leit.filter(l => l.capitulo >= L.capitulos).map(l => M(l.membro_id)) : [];
+    const avLp = pub(avL), avFp = pub(avF);
+    const notaF = f => pub(avF.filter(a => a.item === String(f.id)));
+    const fav = fs.slice().sort((a, b) => media(notaF(b)) - media(notaF(a)))[0];
+    const todas = [...avLp.map(a => ({ ...a, sobre: L.titulo })), ...avFp.map(a => ({ ...a, sobre: (fs.find(f => String(f.id) === a.item) || {}).titulo_br || "" }))];
+    const reviews = todas.filter(a => (a.texto || "").trim());
+    const chips = l => l.length ? `<div class="w-gente">${l.map(x => `<span class="w-p">${avatar(x.nome, "w-av", x.icone)}<b>${esc(x.nome)}</b></span>`).join("")}</div>` : "";
+    const capa = L.capa ? `<img ${capaSrc(L.capa)} alt="Capa de ${esc(L.titulo)}">` : `<div class="w-capa-ph">${esc(L.titulo || "")}</div>`;
+    const numeros = [
+      [L.titulo ? 1 : 0, "livro"], [L.capitulos || 0, "capítulos"], [fs.length, fs.length === 1 ? "filme" : "filmes"],
+      [evs.length, evs.length === 1 ? "encontro" : "encontros"], [todas.length, "avaliações"], [reviews.length, reviews.length === 1 ? "review" : "reviews"],
+    ].filter(([n]) => n);
+    return `
+      ${cab("Wrapped", "o que já rolou no telinhas")}
+      ${H.length > 1 ? `<nav class="w-meses" aria-label="Meses concluídos">${H.map(h => { const [a2, m2] = h.mes.split("-").map(Number); return `<button class="pilula" type="button" data-wrap="${h.mes}" aria-pressed="${h.mes === W.mes}">${MESES[m2 - 1]} ${a2}</button>`; }).join("")}</nav>` : ""}
+      <section class="bloco colado wrap">
+        <article class="w-card w-abre">
+          <small>telinhas wrapped</small>
+          <h2>${nomeMes}<span>${ano}</span></h2>
+          <p>um mês de ${L.titulo ? "leitura, " : ""}filmes e conversa. ✓ concluído</p>
+        </article>
+
+        ${L.titulo ? `<article class="w-card w-livro">
+          <div class="w-capa">${capa}</div>
+          <div class="w-info">
+            <small>o livro do mês</small>
+            <h3>${esc(L.titulo)}</h3>
+            <p class="w-sub">${esc(L.autora || "")}</p>
+            ${avLp.length ? `<div class="w-nota"><b>${nota1(media(avLp))}</b>${estrelasHTML(media(avLp))}<span>${avLp.length} ${avLp.length === 1 ? "avaliação" : "avaliações"}</span></div>` : ""}
+            ${terminaram.length ? `<p class="w-tit-p">${terminaram.length} ${terminaram.length === 1 ? "terminou" : "terminaram"} a leitura</p>${chips(terminaram)}` : ""}
+          </div>
+        </article>` : ""}
+
+        ${fs.length ? `<article class="w-card w-filmes">
+          <small>na tela</small>
+          <h3>${fs.length === 1 ? "o filme do mês" : `os ${fs.length} filmes do mês`}</h3>
+          <div class="w-posters">${fs.map(f => { const n = notaF(f); return `
+            <figure${fav && fav.id === f.id && n.length && fs.length > 1 ? ` class="fav"` : ""}>
+              ${f.poster_url ? `<img src="${esc(f.poster_url)}" alt="Pôster de ${esc(f.titulo_br || f.titulo)}" loading="lazy">` : `<div class="w-capa-ph">${esc(f.titulo_br || f.titulo)}</div>`}
+              ${fav && fav.id === f.id && n.length && fs.length > 1 ? `<span class="w-fita">favorito do mês</span>` : ""}
+              <figcaption><b>${esc(f.titulo_br || f.titulo)}</b>${f.tipo === "escolha" && f.criado_por ? `<span>escolha ${daDe(M(f.criado_por).nome)}</span>` : ""}
+                ${n.length ? `<span class="w-nota mini"><b>${nota1(media(n))}</b>${estrelasHTML(media(n))}</span>` : ""}</figcaption>
+            </figure>`; }).join("")}</div>
+        </article>` : ""}
+
+        ${enc ? `<article class="w-card w-enc">
+          <small>o encontro</small>
+          <h3>${porExtenso(data(enc.data))}</h3>
+          <p class="w-sub">${SEMANA[data(enc.data).getDay()]}${enc.local && enc.local !== "a combinar" ? ` · ${esc(enc.local)}` : ""}</p>
+          ${foram.length ? `<p class="w-grande">${foram.length}<span>${foram.length === 1 ? "foi" : "foram"}</span></p>${chips(foram)}` : ""}
+        </article>` : ""}
+
+        <article class="w-card w-num">
+          <small>em números</small>
+          <div class="w-numeros">${numeros.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join("")}</div>
+        </article>
+
+        ${reviews.length ? `<article class="w-card w-rev">
+          <small>vocês disseram</small>
+          <div class="w-quotes">${reviews.map(a => `
+            <blockquote>
+              ${a.spoiler ? `<details><summary>tem spoiler · tocar para ler</summary><p>“${esc(a.texto)}”</p></details>` : `<p>“${esc(a.texto)}”</p>`}
+              <footer>${avatar(M(a.membro_id).nome, "w-av", M(a.membro_id).icone)}<span><b>${esc(M(a.membro_id).nome)}</b> sobre ${esc(a.sobre)}</span>${estrelasHTML(Number(a.estrelas))}</footer>
+            </blockquote>`).join("")}</div>
+        </article>` : ""}
+
+        ${W.citacao ? `<article class="w-card w-cit"><small>a frase do mês</small><p>“${esc(W.citacao)}”</p>${L.autora ? `<span>${esc(L.autora)}</span>` : ""}</article>` : ""}
+      </section>`;
+  }
+
+  // ---------- o mês que está valendo ----------
+  // Quando o mês do config.livro já está no histórico, o livro do mês seguinte vem do sorteio
+  // (com o que tiver em config.proximosLivros por cima) e os filmes passam para o mês seguinte.
+  let mesPronto = false;
+  const slug = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  async function prepararMes() {
+    if (mesPronto) return;
+    mesPronto = true;
+    const atual = (C.livroOriginal || C.livro).inicio.slice(0, 7);
+    if (!mesConcluido(atual)) return;
+    const [a, m] = atual.split("-").map(Number), d = new Date(a, m, 1), prox = chaveMes(d.getFullYear(), d.getMonth() + 1);
+    C.filmesMes = prox; C.filmesMesNome = MESES[d.getMonth()];
+    const extra = (C.proximosLivros || []).find(x => x.mes === prox) || {};
+    let x = null;
+    try {
+      const [sorts, sugs] = await Promise.all([DB.sorteios(prox), DB.sugestoes()]);
+      const res = sorts.find(r => r.tipo === "livro");
+      x = res && sugs.find(s => s.id === res.sugestao_id);
+    } catch (_) { /* sem sorteio, segue com o que tiver no config */ }
+    if (!x && !extra.titulo) return;
+    const fimMes = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    const base = x ? {
+      id: slug(x.titulo), titulo: x.titulo, autora: x.autor || "", capa: x.capa_url || "", sinopse: x.sinopse || "",
+      ficha: [["Original", x.titulo_original], ["Autoria", x.autor], ["Publicação", x.ano], ["Como chegou", "sorteio do mês"]].filter(([, v]) => v),
+    } : {};
+    if (!C.livroOriginal) C.livroOriginal = C.livro;
+    C.livro = { contracapa: "", drive_url: "", capitulos: 0, metas: {}, citacao: "", perguntas: [], cuidado: "", inicio: iso(d), fim: iso(fimMes), ...base, ...extra };
+  }
+
+  // filmes do mês: o que foi sorteado entra sozinho na pasta Filmes (salvo no Supabase na primeira visita de alguém logado)
+  const SORTEADO = "sorteado";
+  const SORTEIO_DESDE = "2026-12"; // meses a partir deste: livro e filmes vêm do sorteio
+  async function filmesDoMes(mes) {
+    const lista = await DB.filmes(mes);
+    if (!EU) return lista;
+    try {
+      const [sorts, sugs, inds] = await Promise.all([DB.sorteios(mes), DB.sugestoes(), DB.indicacoes(mes)]);
+      const novos = sorts.filter(r => r.tipo === "filme").map(r => sugs.find(s => s.id === r.sugestao_id)).filter(Boolean)
+        .filter(x => !lista.some(f => [f.titulo, f.titulo_br].includes(x.titulo) || (x.titulo_original && f.titulo === x.titulo_original)));
+      if (!novos.length) return lista;
+      for (const x of novos) {
+        const dona = (inds.find(i => i.sugestao_id === x.id) || {}).membro_id || x.sugerido_por;
+        await DB.novoFilme({ mes, titulo: x.titulo_original || x.titulo, titulo_br: x.titulo, ano: x.ano || null, pais: x.pais || "", diretor: x.autor || "",
+          poster_url: x.capa_url || "", sinopse: x.sinopse || "", genero: x.genero || "", tipo: "escolha", nota: SORTEADO, fora_dos_eua: !!x.pais && x.pais !== "EUA", criado_por: dona });
+      }
+      return await DB.filmes(mes);
+    } catch (_) { return lista; }
+  }
+
   // ---------- roteador ----------
-  const VIEWS = { inicio: capa, programacao, filmes, livros, estantes: () => estantes(), sugestoes: () => estantes(), sorteio: () => estantes("sorteio"), regras, aniversarios };
+  const VIEWS = { inicio: capa, programacao, filmes, livros, estantes: () => estantes(), sugestoes: () => estantes(), sorteio: () => estantes("sorteio"), regras, aniversarios, wrapped };
   async function mostrar() {
     const id = location.hash.slice(1);
     const view = VIEWS[id] ? id : "inicio";
     const s = await DB.sessao(); EU = s.membro || null;
+    await prepararMes();
     atualizarConta(s);
+    // a fileira das donas (estantes) guarda onde estava rolada quando a página é redesenhada
+    const donasAntes = $(".donas"), donasX = donasAntes ? donasAntes.scrollLeft : null;
     try { app.innerHTML = await VIEWS[view](); }
     catch (e) { app.innerHTML = `<div class="pagina">${cab("Ops", "")}<p class="vazio-msg">Não consegui carregar os dados: ${esc(e.message)}</p></div>`; }
     if (view !== "inicio") app.innerHTML = `<div class="pagina">${app.innerHTML}</div>`;
+    const donas = $(".donas");
+    if (donas && donasX !== null) donas.scrollLeft = donasX;
     pintarLombadas();
     document.querySelectorAll(".menu-lista a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + view ? "page" : "false"));
-    document.title = view === "inicio" ? "Telinhas" : "Telinhas · " + ({ programacao: "Programação", filmes: "Filmes", livros: "Livros", regras: "Regras", aniversarios: "Aniversários", estantes: "Estantes", sugestoes: "Estantes", sorteio: "Sorteio" })[view];
+    document.title = view === "inicio" ? "Telinhas" : "Telinhas · " + ({ programacao: "Programação", filmes: "Filmes", livros: "Livros", regras: "Regras", aniversarios: "Aniversários", estantes: "Estantes", sugestoes: "Estantes", sorteio: "Sorteio", wrapped: "Wrapped" })[view];
   }
   // ---------- menu do topo ----------
   const menuBtn = $("#menu-btn"), menuLista = $("#menu-lista");
@@ -1372,6 +1559,9 @@
       const [a, m] = (filmesVer || C.filmesMes).split("-").map(Number);
       const n = new Date(a, m - 1 + Number(t.dataset.mesFilme), 1);
       filmesVer = chaveMes(n.getFullYear(), n.getMonth() + 1);
+      mostrar();
+    } else if (t.dataset.wrap) {
+      wrapVer = t.dataset.wrap;
       mostrar();
     } else if (t.dataset.cal) {
       const n = new Date(calVer.ano, calVer.mes + Number(t.dataset.cal), 1);

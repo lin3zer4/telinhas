@@ -179,6 +179,12 @@ details.form form{margin-top:18px;display:flex;flex-direction:column;gap:16px}
 .tag.filme{background:var(--cereja);color:#fff}
 .tag.encontro{background:var(--mostarda);color:var(--tinta)}
 .tag.evento{background:var(--rosa);color:var(--tinta)}
+/* o que já aconteceu: carimbo "concluído" e papel um pouco apagado */
+.tag.concluido{background:#dfe8c9;color:#3f4a17}
+.ficha .tags{display:flex;gap:5px;flex-wrap:wrap}
+.ficha.feito,.convite.feito{filter:saturate(.55)}
+.ficha.feito .folhinha .m{background:var(--tinta-suave)}
+.convite.feito .selinho{color:#3f4a17;border-color:#6b7a2a;background:#eef3df}
 .quem{display:flex;gap:6px;flex-wrap:wrap}
 .quem span{font-size:.78rem;padding:2px 9px;border-radius:999px;background:var(--papel-2);color:var(--tinta-suave)}
 .quem span.vou{background:#dfe8c9;color:#3f4a17}

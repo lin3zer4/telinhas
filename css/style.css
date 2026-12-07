@@ -691,6 +691,7 @@ body.sem-rolar{overflow:hidden}
 .reviews li.secreta{background:repeating-linear-gradient(-45deg,transparent 0 8px,rgba(42,33,28,.04) 8px 16px);border-radius:8px}
 .cadeado{margin-left:auto;font-size:.7rem;font-weight:600;letter-spacing:.04em;color:var(--tinta-suave);background:var(--papel-2);padding:2px 8px;border-radius:999px}
 .livro-onde{margin:2px 0 0}
+.sug-regra{font-size:.78rem;color:var(--tinta-suave);font-style:italic}
 
 /* ---------- check-in do livro do mês ---------- */
 .checkin{padding:24px 26px;display:flex;flex-direction:column;gap:14px}

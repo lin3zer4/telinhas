@@ -1039,6 +1039,7 @@
                   : `<button class="voto" type="button" data-quero="${x.id}" aria-pressed="${!!euQuero}">${SVG.voto}${ehL ? "quero ler" : "quero ver"}${fs.length ? ` · ${fs.length}` : ""}</button>`}
                 ${minha ? `<button class="apagar" type="button" data-apagar-sug="${x.id}">tirar da estante</button>` : ""}
               </div>
+              ${minha && !jaSorteou && !indicado ? `<span class="sug-regra">antes de indicar: se 4 pessoas já ${ehL ? "leram" : "viram"}, melhor escolher outro</span>` : ""}
               ${fs.length ? `<span class="sug-fans">${minha ? "querem: " : ""}${esc(fs.map(q => nome(q.membro_id)).filter(Boolean).join(", "))}</span>` : ""}
             </div>
             <button class="est-fechar" type="button" data-lombada="${x.id}" aria-label="Guardar de volta">${IC.fechar}</button>

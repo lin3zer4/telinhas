@@ -209,7 +209,7 @@
   let calVer = null, calEventos = [];
 
   function marcasDoCalendario() {
-    const L = livroDe(chaveMes(calVer.ano, calVer.mes + 1)), M = {};
+    const L = livroLendo(chaveMes(calVer.ano, calVer.mes + 1)), M = {};
     const add = (k, o) => { M[k] = Object.assign(M[k] || {}, o); };
     if (L) {
       for (let d = data(L.inicio); d <= data(L.fim); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) add(iso(d), { lendo: true });
@@ -258,7 +258,7 @@
         <button class="seta" type="button" data-cal="-1" aria-label="Mês anterior">‹</button>
         <div class="titulo-mes"><h3>${MESES[mes].toUpperCase()}</h3><span class="ano">${ano}</span></div>
         <button class="seta" type="button" data-cal="1" aria-label="Próximo mês">›</button>
-        ${livroNoMes ? `<span class="lendo-tit">${esc((livroDe(chaveMes(ano, mes + 1)) || C.livro).titulo.toLowerCase())} ♡</span>` : ""}
+        ${livroNoMes ? `<span class="lendo-tit">${esc((livroLendo(chaveMes(ano, mes + 1)) || C.livro).titulo.toLowerCase())} ♡</span>` : ""}
       </div>
       <div class="cal">${h}</div>
       ${LEG.length ? `<div class="legenda">${LEG.map(([, x]) => `<span>${x}</span>`).join("")}</div>` : `<p class="legenda vazia">nada marcado neste mês ainda.</p>`}`;
@@ -400,8 +400,8 @@
   async function programacao() {
     if (!calVer) iniciarCal();
     const chave = chaveMes(calVer.ano, calVer.mes + 1), nome = MESES[calVer.mes];
-    const mesAtual = C.livro.inicio.slice(0, 7), L = livroDe(chave);
-    const [eventos, presencas, membros, filmesMes, cks] = await Promise.all([DB.eventos(), DB.presencas(), DB.membros(), filmesDoMes(chave), DB.checkins(chave)]);
+    const mesAtual = C.livro.inicio.slice(0, 7), L = livroLendo(chave);
+    const [eventos, presencas, membros, filmesMes, cks] = await Promise.all([DB.eventos(), DB.presencas(), DB.membros(), filmesDoMes(chave), DB.checkins(L ? L.inicio.slice(0, 7) : chave)]);
     const doMes = eventosDoMes(eventos, chave);
     const concluido = mesConcluido(chave), futuro = chave > mesAtual;
     let topo;
@@ -599,6 +599,12 @@
 
   // o livro de cada mês: o atual, o que estava no config antes do sorteio, ou o do histórico
   const primeiroMesLivro = () => [C.livro, C.livroOriginal, ...(C.historico || []).map(h => ({ inicio: h.mes + "-01" }))].filter(Boolean).map(l => l.inicio.slice(0, 7)).sort()[0];
+  // o livro que está sendo lido num mês (o do próprio mês ou um que começou antes e ainda não acabou)
+  function livroLendo(chave) {
+    const L = livroDe(chave);
+    if (L) return L;
+    return [C.livro, C.livroOriginal].filter(Boolean).find(x => x.inicio.slice(0, 7) <= chave && x.fim.slice(0, 7) >= chave) || null;
+  }
   function livroDe(chave) {
     if (C.livro.inicio.slice(0, 7) === chave) return C.livro;
     if (C.livroOriginal && C.livroOriginal.inicio.slice(0, 7) === chave) return C.livroOriginal;
@@ -652,7 +658,7 @@
         <svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="182" rx="78" ry="9" fill="#E9A93B"/><path d="M38 178 V102 A62 62 0 0 1 162 102 V178" fill="rgba(246,235,217,.08)" stroke="#F6EBD9" stroke-width="5"/><circle cx="100" cy="34" r="9" fill="none" stroke="#F6EBD9" stroke-width="5"/><path d="M60 104 A42 42 0 0 1 84 66" fill="none" stroke="#F6EBD9" stroke-width="4" stroke-linecap="round" opacity=".55"/><path d="M100 176 V132" stroke="#8F9258" stroke-width="5" stroke-linecap="round"/><path d="M100 150 Q80 140 76 122 Q96 126 100 150 Z" fill="#8F9258"/><circle cx="100" cy="122" r="12" fill="#C8323C"/></svg>
         <span class="ti">${esc(L.titulo)}</span></div><span class="flag">capa ilustrativa</span>`;
     // meta da semana: 5 capítulos a cada 7 dias desde o início
-    const metaCap = hoje < ini ? 0 : Math.min(L.capitulos, Math.ceil(((hoje - ini) / DIA + 1) / 7) * Math.ceil(L.capitulos / 4));
+    const metaCap = hoje < ini ? 0 : Math.min(L.capitulos, Math.ceil(((hoje - ini) / DIA + 1) / 7) * Math.ceil(L.capitulos / Math.max(1, Math.round((fim - ini) / DIA / 7))));
     const meu = EU ? (leit.find(l => l.membro_id === EU.id) || { capitulo: 0 }).capitulo : 0;
     // pista: o livro de ponta a ponta, com a foto de cada uma no capítulo onde está
     const pistaHTML = () => {

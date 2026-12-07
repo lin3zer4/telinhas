@@ -159,13 +159,14 @@ window.TELINHAS = {
         ["Autora", "Christina Dalcher, linguista dos Estados Unidos"],
         ["Edição", "Arqueiro, 2018 (ISBN 978-85-8041-889-7)"],
         ["Gênero", "Distopia"],
-        ["Tamanho", "80 capítulos, cerca de 20 por semana"],
+        ["Tamanho", "80 capítulos, cerca de 9 por semana até 30 de janeiro"],
         ["Como chegou", "sorteio do mês, indicação da vi"],
       ],
       sinopse: "Nos Estados Unidos, um novo governo decide que as mulheres só podem falar cem palavras por dia, contadas por um bracelete no pulso que dá choque a cada palavra a mais. A linguista Jean McClellan, que antes estudava a fala e o cérebro, agora vive calada em casa enquanto vê a filha crescer quase sem palavras. Quando o governo precisa da ajuda dela, Jean vê uma chance de virar o jogo.",
       capitulos: 80,
-      // metas da semana (coração no calendário): cerca de 20 capítulos por semana
-      metas: { "2026-12-07": "cap. 20", "2026-12-14": "cap. 40", "2026-12-21": "cap. 60" },
+      // metas da semana (coração no calendário): cerca de 9 capítulos por semana
+      fim: "2027-01-30", // dá para ler até o encontro
+      metas: { "2026-12-07": "cap. 9", "2026-12-14": "cap. 18", "2026-12-21": "cap. 27", "2026-12-28": "cap. 36", "2027-01-04": "cap. 45", "2027-01-11": "cap. 54", "2027-01-18": "cap. 63", "2027-01-25": "cap. 72" },
     },
   ],
 

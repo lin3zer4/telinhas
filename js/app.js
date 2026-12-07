@@ -227,7 +227,9 @@
     const L = C.livro, ini = data(L.inicio), fim = data(L.fim), enc = encontroDoLivro(eventos);
     const nomeDe = id => (membros.find(m => m.id === id) || {}).nome || "";
     let estado = faltaTxt(ini);
-    if (!estado) estado = hoje <= fim ? `dia ${Math.round((hoje - ini) / DIA) + 1} de ${Math.round((fim - ini) / DIA) + 1}` : "leitura encerrada";
+    if (!estado) estado = hoje <= fim ? `dia ${Math.round((hoje - ini) / DIA) + 1} de ${Math.round((fim - ini) / DIA) + 1}` : "concluído ✓";
+    // o mês acabou de vez quando a leitura terminou e o encontro já passou
+    const encFeito = enc && data(enc.data) < hoje, livroFeito = hoje > fim;
     const porSemana = Math.ceil(L.capitulos / Math.max(1, Math.round((fim - ini) / DIA / 7)));
     let encHTML;
     if (enc) {
@@ -237,8 +239,8 @@
       encHTML = `
         <div class="arte">${CAL_ARTES.conversa}<span class="dd">${d.getDate()}</span><span class="mm">${MES3[d.getMonth()]}</span></div>
         <div class="txt">
-          <div class="topo-convite"><span class="tags"><span class="tag discussao">discussão</span></span>${faltaTxt(d) ? `<span class="selinho">${faltaTxt(d)}</span>` : ""}</div>
-          <small>encontro do clube</small>
+          <div class="topo-convite"><span class="tags"><span class="tag discussao">discussão</span></span>${d < hoje ? `<span class="selinho">concluído ✓</span>` : faltaTxt(d) ? `<span class="selinho">${faltaTxt(d)}</span>` : ""}</div>
+          <small>${d < hoje ? "encontro que rolou" : "encontro do clube"}</small>
           <h3>${porExtenso(d)}</h3>
           <p class="ds">${SEMANA[d.getDay()]}${enc.local ? ` · ${esc(enc.local)}` : ""}</p>
           <p class="pauta-tit">na pauta</p>
@@ -247,7 +249,7 @@
             ${filmesMes.map(f => `<li><span class="ic">${ICONES.filme}</span><span><b>${esc(f.titulo)}</b><em>${f.criado_por && nomeDe(f.criado_por) ? "a escolha " + daDe(nomeDe(f.criado_por)) : "filme do mês"}</em></span></li>`).join("")}
           </ul>
           ${enc.descricao ? `<p class="obs">${esc(enc.descricao)}</p>` : ""}
-          <div class="quem">${ps.length ? ps.map(p => `<span class="${p.status}">${esc(nome(p.membro_id))}</span>`).join("") : `<span>ninguém confirmou ainda</span>`}</div>
+          <div class="quem">${ps.length ? ps.map(p => `<span class="${p.status}">${esc(nome(p.membro_id))}</span>`).join("") : `<span>${d < hoje ? "ninguém marcou presença" : "ninguém confirmou ainda"}</span>`}</div>
           ${d < hoje ? "" : `<div class="rsvp" role="group" aria-label="Sua presença">${["vou","talvez","nao"].map(s => `<button class="btn mini" type="button" data-rsvp="${enc.id}" data-status="${s}" aria-pressed="${!!meu && meu.status === s}">${ROT[s]}</button>`).join("")}</div>`}
         </div>
 `;
@@ -256,7 +258,7 @@
     }
     return `
       <div class="destaques">
-        <article class="papel convite c-inicio">
+        <article class="papel convite c-inicio${livroFeito ? " feito" : ""}">
           <div class="arte">${ICONES.livro}<span class="dd">${ini.getDate()}</span><span class="mm">${MES3[ini.getMonth()]}</span></div>
           <div class="txt">
             <div class="topo-convite"><span class="tags"><span class="tag livro">livro</span></span><span class="selinho">${estado}</span></div>
@@ -266,15 +268,15 @@
             <p class="livro-tit"><b>${esc(L.titulo)}</b>, ${esc(L.autora)}</p>
             <p class="muted">${L.capitulos} capítulos, cerca de ${porSemana} por semana.</p>
             ${L.inicio.slice(0, 7) < CHECKIN_DESDE ? "" : `<div class="quem">${cks.some(c => c.vai) ? cks.filter(c => c.vai).map(c => `<span class="vou">${esc(nomeDe(c.membro_id))}</span>`).join("") : `<span>ninguém fez check-in ainda</span>`}</div>
-            <a class="lnk-ck" href="#livros">fazer meu check-in →</a>`}
+            ${livroFeito ? "" : `<a class="lnk-ck" href="#livros">fazer meu check-in →</a>`}`}
           </div>
         </article>
-        <article class="papel convite c-encontro">${encHTML}</article>
+        <article class="papel convite c-encontro${encFeito ? " feito" : ""}">${encHTML}</article>
         ${filmesMes.length ? `
-        <article class="papel convite c-filmes">
+        <article class="papel convite c-filmes${encFeito ? " feito" : ""}">
           <div class="arte">${ICONES.filme}<span class="dd">${filmesMes.length}</span><span class="mm">filmes</span></div>
           <div class="txt">
-            <div class="topo-convite"><span class="tags"><span class="tag filme">filme</span></span><span class="selinho">data a definir</span></div>
+            <div class="topo-convite"><span class="tags"><span class="tag filme">filme</span></span><span class="selinho">${encFeito ? "concluído ✓" : "data a definir"}</span></div>
             <small>filmes de ${esc(C.filmesMesNome)}</small>
             <div class="metades">${filmesMes.map(f => `
               <div class="metade">
@@ -297,15 +299,15 @@
       const d = data(e.data), ps = presencas.filter(p => p.evento_id === e.id), meu = EU && ps.find(p => p.membro_id === EU.id);
       const passou = d < hoje;
       return `
-        <article class="papel ficha">
+        <article class="papel ficha${passou ? " feito" : ""}">
           <div class="folhinha"><span class="m">${MES3[d.getMonth()]}</span><span class="dd">${d.getDate()}</span><span class="ds">${SEMANA[d.getDay()]}</span></div>
           <div class="corpo">
-            <span class="tag ${esc(e.tipo)}">${esc(e.tipo)}</span>
+            <span class="tags"><span class="tag ${esc(e.tipo)}">${esc(e.tipo)}</span>${passou ? `<span class="tag concluido">concluído ✓</span>` : ""}</span>
             <h3>${esc(e.titulo)}</h3>
             ${e.descricao ? `<p class="muted">${esc(e.descricao)}</p>` : ""}
             ${e.local ? `<p class="muted com-ic">${IC.local}${esc(e.local)}</p>` : ""}
             <div class="linha">
-              <div class="quem">${ps.length ? ps.map(p => `<span class="${p.status}">${esc(nome(p.membro_id))}</span>`).join("") : `<span>ninguém confirmou ainda</span>`}</div>
+              <div class="quem">${ps.length ? ps.map(p => `<span class="${p.status}">${esc(nome(p.membro_id))}</span>`).join("") : `<span>${passou ? "ninguém marcou presença" : "ninguém confirmou ainda"}</span>`}</div>
               ${passou ? "" : `<div class="rsvp" role="group" aria-label="Sua presença">${["vou","talvez","nao"].map(s => `<button class="btn mini" type="button" data-rsvp="${e.id}" data-status="${s}" aria-pressed="${meu && meu.status === s}">${ROT[s]}</button>`).join("")}</div>`}
             </div>
             ${EU ? `<button class="apagar" type="button" data-apagar-evento="${e.id}">apagar evento</button>` : ""}
@@ -339,7 +341,6 @@
   }
 
   // ---------- filmes (dá para trocar de mês) ----------
-  const PAISES = ["Alemanha", "Argentina", "Austrália", "Áustria", "Bélgica", "Brasil", "Canadá", "Chile", "China", "Colômbia", "Coreia do Sul", "Cuba", "Dinamarca", "Egito", "Espanha", "EUA", "Filipinas", "Finlândia", "França", "Grécia", "Holanda", "Hong Kong", "Hungria", "Índia", "Irã", "Irlanda", "Islândia", "Israel", "Itália", "Japão", "Líbano", "México", "Noruega", "Nova Zelândia", "Peru", "Polônia", "Portugal", "Reino Unido", "Romênia", "Rússia", "Senegal", "Suécia", "Suíça", "Tailândia", "Taiwan", "Tunísia", "Turquia", "Ucrânia", "Uruguai"];
   let filmesVer = null; // "AAAA-MM"
   const chaveMes = (a, m) => `${a}-${String(m).padStart(2, "0")}`;
 
@@ -446,43 +447,7 @@
       ${lista.length ? `<section class="bloco">${rot("depois de ver", "Estrelas e reviews", "Dê de meia a 5 estrelas para cada filme e escreva uma review curtinha.")}
         <div class="av-grade">${lista.map(f => avaliacoesHTML("filme", f.id, f.titulo_br || f.titulo, avDe(f.id), membros)).join("")}</div>
       </section>` : ""}
-      <section class="bloco">
-        <details class="papel form">
-          <summary>Colocar um filme em ${MESES[mes - 1]}</summary>
-          <form id="form-filme">
-            <div class="campos">
-              <label class="campo">título original<input name="titulo" required placeholder="ex.: Portrait de la jeune fille en feu"></label>
-              <label class="campo">título no Brasil (se tiver)<input name="titulo_br" placeholder="ex.: Retrato de uma Jovem em Chamas"></label>
-              <label class="campo">ano<input name="ano" type="number" min="1890" max="2100" placeholder="2019"></label>
-              <label class="campo">país
-                <span class="pais-linha">
-                  <select name="pais" id="pais-sel" required>
-                    <option value="">escolha o país</option>
-                    ${PAISES.map(x => `<option>${x}</option>`).join("")}
-                    <option value="outro">outro…</option>
-                  </select>
-                  <span class="fora-chip" id="fora-chip" hidden></span>
-                </span>
-                <input name="pais_outro" id="pais-outro" placeholder="qual país?" hidden>
-              </label>
-              <label class="campo">direção<input name="diretor" placeholder="Céline Sciamma"></label>
-              <label class="campo">gênero<input name="genero" placeholder="ex.: drama, romance"></label>
-              <div class="campo">entra como
-                <div class="segmento" role="radiogroup" aria-label="entra como">
-                  <label><input type="radio" name="tipo" value="votacao" checked><span>opção da votação</span></label>
-                  <label><input type="radio" name="tipo" value="escolha"><span>escolha de aniversariante</span></label>
-                </div>
-              </div>
-              <label class="campo largo">sinopse (opcional, sem spoiler)<textarea name="sinopse" rows="3" placeholder="do que o filme fala, em poucas linhas"></textarea></label>
-              <label class="campo largo">pôster (opcional)<input name="poster_url" placeholder="fotos/posters/nome.jpg ou https://..."></label>
-              <label class="campo largo">onde tem no streaming (opcional)<input name="streaming" placeholder="ex.: Globoplay, MUBI, Netflix"></label>
-              <label class="campo">link do drive (opcional)<input name="drive_url" type="url" placeholder="https://drive.google.com/..."></label>
-              <label class="campo">trailer (opcional)<input name="trailer_url" type="url" placeholder="https://youtube.com/..."></label>
-            </div>
-            <button class="btn cheio" type="submit" style="align-self:flex-start">Colocar no mural</button>
-          </form>
-        </details>
-      </section>`;
+`;
   }
 
   // ---------- avaliações (estrelas + review curta) ----------
@@ -1366,12 +1331,6 @@
   });
   app.addEventListener("change", e => {
     if (e.target.name === "sug-tipo") { sugTipo = e.target.value; sugResultados = []; sugEscolha = null; sugManual = false; estAberto = null; estPag = 0; estBusca = ""; return mostrar(); }
-    if (e.target.id !== "pais-sel") return;
-    const v = e.target.value, chip = $("#fora-chip"), outro = $("#pais-outro");
-    outro.hidden = v !== "outro"; outro.required = v === "outro";
-    chip.hidden = !v;
-    chip.className = "fora-chip" + (v && v !== "EUA" ? " fora" : "");
-    chip.innerHTML = v === "EUA" ? "dos EUA" : `fora dos EUA ${IC.check}`;
   });
   app.addEventListener("input", e => {
     if (e.target.id === "cap-range") $("#cap-out").textContent = e.target.value;
@@ -1388,10 +1347,6 @@
     if (f.id === "form-evento") {
       if (!EU) return aviso("Entre na sua conta para criar eventos.");
       tenta(() => DB.novoEvento({ data: d.data, tipo: d.tipo, titulo: d.titulo.trim(), local: d.local.trim(), descricao: d.descricao.trim() }), "Evento salvo.");
-    } else if (f.id === "form-filme") {
-      const pais = (d.pais === "outro" ? (d.pais_outro || "") : d.pais).trim();
-      if (!pais) return aviso("Escolha o país do filme.");
-      tenta(() => DB.novoFilme({ mes: filmesVer || C.filmesMes, titulo: d.titulo.trim(), titulo_br: d.titulo_br.trim(), ano: d.ano ? Number(d.ano) : null, pais, diretor: d.diretor.trim(), poster_url: d.poster_url.trim(), streaming: d.streaming.trim(), drive_url: d.drive_url.trim(), trailer_url: d.trailer_url.trim(), sinopse: (d.sinopse || "").trim(), genero: (d.genero || "").trim(), tipo: d.tipo, fora_dos_eua: pais !== "EUA" }), "Filme no mural!");
     } else if (f.classList.contains("form-edita-filme")) {
       tenta(() => DB.editarFilme(Number(f.dataset.id), { genero: d.genero.trim(), sinopse: d.sinopse.trim(), poster_url: d.poster_url.trim(), streaming: d.streaming.trim(), drive_url: d.drive_url.trim(), trailer_url: d.trailer_url.trim() }), "Filme atualizado.");
     } else if (f.classList.contains("form-avaliar")) {

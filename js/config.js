@@ -177,6 +177,9 @@ window.TELINHAS = {
   // --- Filmes -------------------------------------------------------
   filmesMes: "2026-11",        // mês que a pasta Filmes abre primeiro
   filmesMesNome: "novembro",
+  // lugar reservado na pasta Filmes enquanto um filme do sorteio não chega
+  // (ex.: alguém trocou a indicação). Some sozinho quando o filme entrar.
+  filmesAguardando: { "2026-12": ["indicação do carlinhos"] },
 
   // --- Regras -------------------------------------------------------
   regras: [

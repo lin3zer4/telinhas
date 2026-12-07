@@ -500,7 +500,9 @@
     // a partir de dezembro/2026 os filmes saem do sorteio: sem votação, só os sorteados e o que falta
     const doSorteio = filmesVer >= SORTEIO_DESDE;
     let cards = doSorteio ? lista.map(card) : escolhas.map(card);
-    if (doSorteio) for (let k = lista.length; k < 2; k++) cards.push(vago(k ? "segundo filme" : "filme do sorteio", k ? "segundo filme" : "filme do sorteio", cards.length));
+    // lugares que ainda faltam (config.filmesAguardando diz de quem é cada um)
+    const aguardando = ((C.filmesAguardando || {})[filmesVer] || []).slice(0, Math.max(0, 2 - lista.length));
+    if (doSorteio) for (let k = lista.length; k < 2; k++) { const t = aguardando[k - lista.length] || (k ? "segundo filme" : "filme do sorteio"); cards.push(vago(t, t, cards.length)); }
     // cada aniversariante do mês tem o seu lugar (abril tem três)
     if (!doSorteio) 
     anivs.filter(a => !escolhas.some(f => f.criado_por === a.id))

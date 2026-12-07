@@ -117,9 +117,20 @@ Enquanto isso não estiver pronto, dá para sugerir filmes em "não achou? preen
 
 ## Todo mês
 
+0. Quando o mês acabar, copie o livro dele para `historico` em `js/config.js` (id, título, autora, capa, capítulos, a data do encontro e a citação). Ele sai da Programação e vira um wrapped na página `#wrapped`.
 1. Em `js/config.js`, troque o bloco `livro` (título, autora, datas, perguntas) com as metas da semana. O calendário se atualiza sozinho.
 2. Troque `filmesMes` e `filmesMesNome` para abrir uma nova votação.
 3. Eventos, filmes, votos, presenças, capítulos e aniversários são feitos pelo próprio site e ficam salvos no Supabase.
 
+## Tema de Natal (branch `natal`)
+
+O visual de sempre fica na branch `main`. O de Natal fica na branch `natal`, que é uma cópia com o tema ligado. O banco é o mesmo, então estantes, votos e check-ins aparecem igual nas duas.
+
+**Imagens de Natal:** ficam em `fotos/natal/` (na branch `natal`): o fundo xadrez, a guirlanda do topo, o gorro do logo e os adesivos das pastas. Quem vai em qual pasta está em `js/config.js > tema.selos` (até 5 por pasta). Para trocar um, suba o PNG novo em `fotos/natal/` e troque o nome na lista. Se um arquivo faltar, o site mostra a imagem de sempre no lugar.
+
+**Ligar o Natal no site:** em **Settings > Pages**, troque a branch de `main` para `natal` e clique em **Save**. Em 1 ou 2 minutos o link de sempre mostra o tema de Natal.
+**Voltar ao normal em janeiro:** mesma coisa, troque de volta para `main`.
+
+Mudou algo no site normal (`main`) durante dezembro? Peça para levar a mudança também para a `natal`.
 ### Não vou indicar
 No sorteio, cada uma pode tocar em "não vou indicar livro/filme este mês". Ela sai da lista de "faltam indicar" e aparece em "não vão indicar". Para isso funcionar, o banco precisa da atualização `supabase/atualizacao-nao-indicar.sql`.

@@ -101,14 +101,14 @@
   };
 
   function selosHTML(p) {
-    const pngs = C.selos[p.id] || [];
+    const pngs = (T && T.selos && T.selos[p.id]) || C.selos[p.id] || [];
     const pos = s => `left:${s.l}%;top:${s.t}%;width:${s.w}%;height:${s.h}%;--r:rotate(${s.r}deg)`;
     if (pngs.length) {
       // cada adesivo pode ser só o arquivo (posição automática, até 5) ou { src, l, t, w, r } com posição própria
       const lay = COLAGEM[Math.min(pngs.length, 5)];
       return pngs.map((x, i) => {
         const st = typeof x === "string" ? (lay[i] ? pos(lay[i]) : "") : `left:${x.l}%;top:${x.t}%;width:${x.w}%;--r:rotate(${x.r || 0}deg)`;
-        return st ? `<img class="png" style="${st};z-index:${i + 1}" src="${esc(typeof x === "string" ? x : x.src)}" alt="">` : "";
+        return st ? `<img class="png" style="${st};z-index:${i + 1}" ${adesivoT(typeof x === "string" ? x : x.src)} alt="">` : "";
       }).join("");
     }
     let h = SLOTS.map((s, i) => {
@@ -119,12 +119,61 @@
     return h;
   }
 
+  // ---------- tema (natal etc.) ----------
+  // Troca imagens e adesivos sem perder as originais: se o PNG novo não existir, volta para o de sempre.
+  const T = C.tema || null;
+  const imgT = (orig) => {
+    const novo = T && T.imagens && Object.entries(T.imagens).find(([k]) => C.imagens[k] === orig);
+    return novo ? `src="${esc(novo[1])}" data-orig="${esc(orig)}"` : `src="${esc(orig)}"`;
+  };
+  const adesivoT = (orig) => {
+    const nome = String(orig).split("/").pop(), novo = T && T.trocaAdesivos && T.trocaAdesivos[nome];
+    return novo ? `src="${esc(novo)}" data-orig="${esc(orig)}"` : `src="${esc(orig)}"`;
+  };
+  document.addEventListener("error", e => {
+    const i = e.target;
+    if (i && i.tagName === "IMG" && i.dataset.orig && !i.dataset.voltou) { i.dataset.voltou = "1"; i.src = i.dataset.orig; }
+  }, true);
+  // pisca-pisca em volta das fotos na tela "quem está aí?"
+  const CORES_LUZ = [["#E0444E", "rgba(224,68,78,.6)"], ["#E2B13C", "rgba(226,177,60,.65)"], ["#5FB58F", "rgba(95,181,143,.6)"], ["#F6EBDD", "rgba(246,235,221,.7)"]];
+  // pontos em volta do quadrado de cantos arredondados (raio 22%, igual à foto), bem juntinhos
+  const POS_LUZ = (() => {
+    const r = 22, o = 1.2, R = r + o, lado = 100 - 2 * r, arco = Math.PI * R / 2, total = 4 * lado + 4 * arco, n = 48, p = [];
+    for (let i = 0; i < n; i++) {
+      let d = (i / n) * total, x, y;
+      const seg = [[lado, t => [r + t, -o]], [arco, t => { const a = -Math.PI / 2 + t / R; return [100 - r + R * Math.cos(a), r + R * Math.sin(a)]; }],
+        [lado, t => [100 + o, r + t]], [arco, t => { const a = t / R; return [100 - r + R * Math.cos(a), 100 - r + R * Math.sin(a)]; }],
+        [lado, t => [100 - r - t, 100 + o]], [arco, t => { const a = Math.PI / 2 + t / R; return [r + R * Math.cos(a), 100 - r + R * Math.sin(a)]; }],
+        [lado, t => [-o, 100 - r - t]], [arco, t => { const a = Math.PI + t / R; return [r + R * Math.cos(a), r + R * Math.sin(a)]; }]];
+      for (const [len, f] of seg) { if (d <= len) { [x, y] = f(d); break; } d -= len; }
+      p.push([+x.toFixed(2), +y.toFixed(2)]);
+    }
+    return p;
+  })();
+  function luzesNosPerfis(raiz) {
+    raiz.querySelectorAll(".perfil > .av").forEach(av => {
+      const w = document.createElement("span"); w.className = "av-luzes";
+      av.replaceWith(w); w.appendChild(av);
+      w.insertAdjacentHTML("beforeend", POS_LUZ.map(([x, y], i) => { const [c, g] = CORES_LUZ[i % 4]; return `<i style="--x:${x}%;--y:${y}%;--c:${c};--g:${g};--d:${(-(i % 4) * 0.45).toFixed(2)}s"></i>`; }).join(""));
+    });
+  }
+  if (T) {
+    document.body.classList.add("tema-" + T.nome);
+    if (T.piscaPerfis !== false) { const P0 = document.getElementById("perfis"); if (P0) new MutationObserver(() => luzesNosPerfis(P0)).observe(P0, { childList: true }); }
+    if (T.fundo) document.body.style.setProperty("--fundo-tema", `url("${new URL(T.fundo, location.href).href.replace(/"/g, "")}")`);
+    if (T.guirlanda) document.body.insertAdjacentHTML("afterbegin", `<img class="guirlanda" src="${esc(T.guirlanda)}" alt="" aria-hidden="true">`);
+    if (T.luzes) document.body.insertAdjacentHTML("afterbegin", `<div class="luzinhas" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>`);
+    if (T.neve && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      document.body.insertAdjacentHTML("beforeend", `<div class="neve" aria-hidden="true">${Array.from({ length: 36 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;--t:${(8 + Math.random() * 10).toFixed(1)}s;--d:-${(Math.random() * 18).toFixed(1)}s;--s:${(3 + Math.random() * 5).toFixed(1)}px;--x:${(Math.random() * 60 - 30).toFixed(0)}px"></i>`).join("")}</div>`);
+  }
+  const GORRO = `<svg class="gorro" viewBox="0 0 64 56" aria-hidden="true"><path d="M8 44C10 24 22 8 40 6c10-1 16 6 17 16-6-4-12-3-15 2 0 8 2 14 2 20z" fill="#C8323C"/><path d="M40 6c6 2 10 8 10 15" stroke="#a8262f" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/><rect x="2" y="40" width="48" height="12" rx="6" fill="#FBF6EC"/><circle cx="57" cy="24" r="6" fill="#FBF6EC"/></svg>`;
+
   function capa() {
     const I = C.imagens;
     const pastas = PASTAS.map(p => `
       <a class="pasta" href="#${p.id}">
         <div class="corpo${I.pasta ? "" : " desenhada"}">
-          ${I.pasta ? `<img src="${esc(I.pasta)}" alt="">` : ""}
+          ${I.pasta ? `<img ${imgT(I.pasta)} alt="">` : ""}
           <div class="selos">${selosHTML(p)}</div>
           <span class="etiqueta">${p.aba}</span>
         </div>
@@ -132,16 +181,17 @@
       </a>`).join("");
     return `
       <div class="casa">
-        <div class="tv" aria-hidden="true"><img src="${esc(I.tv)}" alt=""></div>
+        <div class="tv" aria-hidden="true"><img ${imgT(I.tv)} alt=""></div>
+        ${T && T.arvore ? `<div class="arvore-tema" aria-hidden="true"><img src="${esc(T.arvore)}" alt=""></div>` : ""}
         <div class="livros" aria-hidden="true">
-          <img src="${esc(I.livros)}" alt="">
+          <img ${imgT(I.livros)} alt="">
         </div>
         <div class="marca">
-          <h1 class="nome">telinhas</h1>
-          <p class="lema">telas e linhas!</p>
+          <h1 class="nome">${T && T.gorro ? `t<span class="t-gorro">e${T.gorroImg ? `<img class="gorro" src="${esc(T.gorroImg)}" alt="">` : GORRO}</span>linhas` : "telinhas"}</h1>
+          <p class="lema">${esc((T && T.lema) || "telas e linhas!")}</p>
         </div>
         <div class="pastas">${pastas}</div>
-        <p class="rodape">telinhas · clube de livro e filme · desde 2026</p>
+        <p class="rodape">${esc((T && T.rodape) || "telinhas · clube de livro e filme · desde 2026")}</p>
       </div>`;
   }
 
@@ -291,8 +341,8 @@
       </div>`;
   }
 
-  function fichas(eventos, presencas, membros) {
-    if (!eventos.length) return `<p class="vazio-msg">Nenhum evento ainda. Crie o primeiro aqui embaixo.</p>`;
+  function fichas(eventos, presencas, membros, soProximos) {
+    if (!eventos.length) return soProximos ? `<p class="vazio-msg">Nada marcado daqui para frente. O que já rolou está no <a href="#wrapped">wrapped</a>.</p>` : `<p class="vazio-msg">Nenhum evento ainda. Crie o primeiro aqui embaixo.</p>`;
     const nome = id => (membros.find(m => m.id === id) || {}).nome || "alguém";
     const ROT = { vou: "vou", talvez: "talvez", nao: "não vou" };
     return `<div class="fichas">${eventos.map(e => {
@@ -333,11 +383,44 @@
 
   async function programacao() {
     const [eventos, presencas, membros, filmesMes, cks] = await Promise.all([DB.eventos(), DB.presencas(), DB.membros(), DB.filmes(C.filmesMes), DB.checkins(C.livro.inicio.slice(0, 7))]);
+    // o que já passou vai para o wrapped; aqui ficam só os próximos
+    const ativos = eventos.filter(e => data(e.data) >= hoje);
+    const mesAtual = C.livro.inicio.slice(0, 7);
+    const topo = mesConcluido(mesAtual) ? fimDeMes(mesAtual, ativos) : destaques(eventos, presencas, membros, filmesMes, cks);
     return `
       ${cab("Programação", "")}
-      <section class="bloco colado">${destaques(eventos, presencas, membros, filmesMes, cks)}</section>
+      <section class="bloco colado">${topo}</section>
       <section class="bloco">${calendario(eventos)}</section>
-      <section class="bloco">${rot("confirmados", "Agenda", "Confirme presença em cada um. Todo mundo vê quem vai.")}${fichas(eventos, presencas, membros)}${formEvento()}</section>`;
+      <section class="bloco">${rot("confirmados", "Agenda", "Confirme presença em cada um. Todo mundo vê quem vai.")}${fichas(ativos, presencas, membros, true)}${formEvento()}</section>`;
+  }
+
+  // quando o mês acaba: um convite para o wrapped e o próximo mês "a definir"
+  function fimDeMes(chave, ativos) {
+    const [a, m] = chave.split("-").map(Number), prox = new Date(a, m, 1);
+    const enc = ativos.find(e => e.tipo === "encontro");
+    return `
+      <div class="destaques">
+        <a class="papel convite c-wrap" href="#wrapped">
+          <div class="arte"><span class="dd">✓</span><span class="mm">${MES3[m - 1]}</span></div>
+          <div class="txt">
+            <div class="topo-convite"><span class="tags"><span class="tag concluido">concluído ✓</span></span></div>
+            <small>${MESES[m - 1]} acabou</small>
+            <h3>o wrapped de ${MESES[m - 1]}</h3>
+            <p class="muted">Livro, filmes, encontro, estrelas e reviews do mês, tudo num lugar só.</p>
+            <span class="lnk-ck">ver o wrapped →</span>
+          </div>
+        </a>
+        <article class="papel convite c-prox">
+          <div class="arte">${ICONES.livro}<span class="mm">${MES3[prox.getMonth()]}</span></div>
+          <div class="txt">
+            <div class="topo-convite"><span class="tags"><span class="tag livro">livro</span><span class="tag filme">filmes</span></span><span class="selinho">a definir</span></div>
+            <small>próximo mês</small>
+            <h3>${MESES[prox.getMonth()]}</h3>
+            <p class="muted">${enc ? `Próximo encontro: ${porExtenso(data(enc.data))}.` : "O livro e os filmes saem do sorteio."}</p>
+            <a class="lnk-ck" href="#sorteio">ir para o sorteio →</a>
+          </div>
+        </article>
+      </div>`;
   }
 
   // ---------- filmes (dá para trocar de mês) ----------
@@ -1086,8 +1169,101 @@
   // depois de arrastar, o toque não conta como clique (não abre livro nem troca de dona sem querer)
   app.addEventListener("click", e => { if (engoleClique && e.isTrusted) { engoleClique = false; e.stopPropagation(); e.preventDefault(); } }, true);
 
+  // ---------- wrapped: o que já rolou, mês a mês ----------
+  // Cada mês concluído fica em config.historico. Os números vêm do Supabase.
+  const historico = () => (C.historico || []).slice().sort((a, b) => b.mes.localeCompare(a.mes));
+  const mesConcluido = chave => (C.historico || []).some(h => h.mes === chave);
+  let wrapVer = null;
+  const media = l => l.length ? l.reduce((t, a) => t + Number(a.estrelas), 0) / l.length : 0;
+  const nota1 = n => n.toFixed(1).replace(".", ",");
+
+  async function wrapped() {
+    const H = historico();
+    if (!H.length) return `${cab("Wrapped", "o que já rolou")}<p class="vazio-msg">Ainda não tem nenhum mês concluído.</p>`;
+    if (!wrapVer || !H.some(h => h.mes === wrapVer)) wrapVer = H[0].mes;
+    const W = H.find(h => h.mes === wrapVer), L = W.livro || {};
+    const [ano, mes] = W.mes.split("-").map(Number), nomeMes = MESES[mes - 1];
+    const [membros, fs, eventos, presencas, leit] = await Promise.all([DB.membros(), DB.filmes(W.mes), DB.eventos(), DB.presencas(), L.id ? DB.leitura(L.id) : []]);
+    const [avL, avF] = await Promise.all([L.id ? DB.avaliacoes("livro", [L.id]) : [], DB.avaliacoes("filme", fs.map(f => f.id))]);
+    const M = id => membros.find(x => x.id === id) || { nome: "alguém" };
+    const pub = l => l.filter(a => a.publica !== false);
+    // eventos do mês (e o encontro de discussão, que pode cair no mês seguinte)
+    const doMes = e => e.data === W.encontro || (e.data.slice(0, 7) === W.mes && !H.some(h => h !== W && h.encontro === e.data));
+    const evs = eventos.filter(doMes).filter(e => data(e.data) < hoje);
+    const enc = evs.find(e => e.tipo === "encontro");
+    const foram = enc ? presencas.filter(p => p.evento_id === enc.id && p.status === "vou").map(p => M(p.membro_id)) : [];
+    const terminaram = L.capitulos ? leit.filter(l => l.capitulo >= L.capitulos).map(l => M(l.membro_id)) : [];
+    const avLp = pub(avL), avFp = pub(avF);
+    const notaF = f => pub(avF.filter(a => a.item === String(f.id)));
+    const fav = fs.slice().sort((a, b) => media(notaF(b)) - media(notaF(a)))[0];
+    const todas = [...avLp.map(a => ({ ...a, sobre: L.titulo })), ...avFp.map(a => ({ ...a, sobre: (fs.find(f => String(f.id) === a.item) || {}).titulo_br || "" }))];
+    const reviews = todas.filter(a => (a.texto || "").trim());
+    const chips = l => l.length ? `<div class="w-gente">${l.map(x => `<span class="w-p">${avatar(x.nome, "w-av", x.icone)}<b>${esc(x.nome)}</b></span>`).join("")}</div>` : "";
+    const capa = L.capa ? `<img src="${esc(L.capa)}" alt="Capa de ${esc(L.titulo)}">` : `<div class="w-capa-ph">${esc(L.titulo || "")}</div>`;
+    const numeros = [
+      [L.titulo ? 1 : 0, "livro"], [L.capitulos || 0, "capítulos"], [fs.length, fs.length === 1 ? "filme" : "filmes"],
+      [evs.length, evs.length === 1 ? "encontro" : "encontros"], [todas.length, "avaliações"], [reviews.length, reviews.length === 1 ? "review" : "reviews"],
+    ].filter(([n]) => n);
+    return `
+      ${cab("Wrapped", "o que já rolou no telinhas")}
+      ${H.length > 1 ? `<nav class="w-meses" aria-label="Meses concluídos">${H.map(h => { const [a2, m2] = h.mes.split("-").map(Number); return `<button class="pilula" type="button" data-wrap="${h.mes}" aria-pressed="${h.mes === W.mes}">${MESES[m2 - 1]} ${a2}</button>`; }).join("")}</nav>` : ""}
+      <section class="bloco colado wrap">
+        <article class="w-card w-abre">
+          <small>telinhas wrapped</small>
+          <h2>${nomeMes}<span>${ano}</span></h2>
+          <p>um mês de ${L.titulo ? "leitura, " : ""}filmes e conversa. ✓ concluído</p>
+        </article>
+
+        ${L.titulo ? `<article class="w-card w-livro">
+          <div class="w-capa">${capa}</div>
+          <div class="w-info">
+            <small>o livro do mês</small>
+            <h3>${esc(L.titulo)}</h3>
+            <p class="w-sub">${esc(L.autora || "")}</p>
+            ${avLp.length ? `<div class="w-nota"><b>${nota1(media(avLp))}</b>${estrelasHTML(media(avLp))}<span>${avLp.length} ${avLp.length === 1 ? "avaliação" : "avaliações"}</span></div>` : ""}
+            ${terminaram.length ? `<p class="w-tit-p">${terminaram.length} ${terminaram.length === 1 ? "terminou" : "terminaram"} a leitura</p>${chips(terminaram)}` : ""}
+          </div>
+        </article>` : ""}
+
+        ${fs.length ? `<article class="w-card w-filmes">
+          <small>na tela</small>
+          <h3>${fs.length === 1 ? "o filme do mês" : `os ${fs.length} filmes do mês`}</h3>
+          <div class="w-posters">${fs.map(f => { const n = notaF(f); return `
+            <figure${fav && fav.id === f.id && n.length && fs.length > 1 ? ` class="fav"` : ""}>
+              ${f.poster_url ? `<img src="${esc(f.poster_url)}" alt="Pôster de ${esc(f.titulo_br || f.titulo)}" loading="lazy">` : `<div class="w-capa-ph">${esc(f.titulo_br || f.titulo)}</div>`}
+              ${fav && fav.id === f.id && n.length && fs.length > 1 ? `<span class="w-fita">favorito do mês</span>` : ""}
+              <figcaption><b>${esc(f.titulo_br || f.titulo)}</b>${f.tipo === "escolha" && f.criado_por ? `<span>escolha ${daDe(M(f.criado_por).nome)}</span>` : ""}
+                ${n.length ? `<span class="w-nota mini"><b>${nota1(media(n))}</b>${estrelasHTML(media(n))}</span>` : ""}</figcaption>
+            </figure>`; }).join("")}</div>
+        </article>` : ""}
+
+        ${enc ? `<article class="w-card w-enc">
+          <small>o encontro</small>
+          <h3>${porExtenso(data(enc.data))}</h3>
+          <p class="w-sub">${SEMANA[data(enc.data).getDay()]}${enc.local && enc.local !== "a combinar" ? ` · ${esc(enc.local)}` : ""}</p>
+          ${foram.length ? `<p class="w-grande">${foram.length}<span>${foram.length === 1 ? "foi" : "foram"}</span></p>${chips(foram)}` : ""}
+        </article>` : ""}
+
+        <article class="w-card w-num">
+          <small>em números</small>
+          <div class="w-numeros">${numeros.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join("")}</div>
+        </article>
+
+        ${reviews.length ? `<article class="w-card w-rev">
+          <small>vocês disseram</small>
+          <div class="w-quotes">${reviews.map(a => `
+            <blockquote>
+              ${a.spoiler ? `<details><summary>tem spoiler · tocar para ler</summary><p>“${esc(a.texto)}”</p></details>` : `<p>“${esc(a.texto)}”</p>`}
+              <footer>${avatar(M(a.membro_id).nome, "w-av", M(a.membro_id).icone)}<span><b>${esc(M(a.membro_id).nome)}</b> sobre ${esc(a.sobre)}</span>${estrelasHTML(Number(a.estrelas))}</footer>
+            </blockquote>`).join("")}</div>
+        </article>` : ""}
+
+        ${W.citacao ? `<article class="w-card w-cit"><small>a frase do mês</small><p>“${esc(W.citacao)}”</p>${L.autora ? `<span>${esc(L.autora)}</span>` : ""}</article>` : ""}
+      </section>`;
+  }
+
   // ---------- roteador ----------
-  const VIEWS = { inicio: capa, programacao, filmes, livros, estantes: () => estantes(), sugestoes: () => estantes(), sorteio: () => estantes("sorteio"), regras, aniversarios };
+  const VIEWS = { inicio: capa, programacao, filmes, livros, estantes: () => estantes(), sugestoes: () => estantes(), sorteio: () => estantes("sorteio"), regras, aniversarios, wrapped };
   async function mostrar() {
     const id = location.hash.slice(1);
     const view = VIEWS[id] ? id : "inicio";
@@ -1098,7 +1274,7 @@
     if (view !== "inicio") app.innerHTML = `<div class="pagina">${app.innerHTML}</div>`;
     pintarLombadas();
     document.querySelectorAll(".menu-lista a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + view ? "page" : "false"));
-    document.title = view === "inicio" ? "Telinhas" : "Telinhas · " + ({ programacao: "Programação", filmes: "Filmes", livros: "Livros", regras: "Regras", aniversarios: "Aniversários", estantes: "Estantes", sugestoes: "Estantes", sorteio: "Sorteio" })[view];
+    document.title = view === "inicio" ? "Telinhas" : "Telinhas · " + ({ programacao: "Programação", filmes: "Filmes", livros: "Livros", regras: "Regras", aniversarios: "Aniversários", estantes: "Estantes", sugestoes: "Estantes", sorteio: "Sorteio", wrapped: "Wrapped" })[view];
   }
   // ---------- menu do topo ----------
   const menuBtn = $("#menu-btn"), menuLista = $("#menu-lista");
@@ -1322,6 +1498,9 @@
       const [a, m] = (filmesVer || C.filmesMes).split("-").map(Number);
       const n = new Date(a, m - 1 + Number(t.dataset.mesFilme), 1);
       filmesVer = chaveMes(n.getFullYear(), n.getMonth() + 1);
+      mostrar();
+    } else if (t.dataset.wrap) {
+      wrapVer = t.dataset.wrap;
       mostrar();
     } else if (t.dataset.cal) {
       const n = new Date(calVer.ano, calVer.mes + Number(t.dataset.cal), 1);

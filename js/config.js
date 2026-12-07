@@ -29,6 +29,31 @@ window.TELINHAS = {
     outras: ["#C8323C", "#1F4E5F", "#E9A93B", "#E07BA8", "#8F9258", "#7B5EA7"],
   },
 
+  // --- Tema de Natal (só nesta branch "natal") -------------------------
+  // Para voltar ao visual de sempre, apague este bloco inteiro (ou troque tema: { ... } por tema: null).
+  // As imagens de Natal ficam em fotos/natal/. Enquanto um PNG não existir lá,
+  // o site mostra a imagem de sempre no lugar, então dá para ir colocando aos poucos.
+  tema: {
+    nome: "natal",
+    lema: "telas, linhas e boas festas!",
+    rodape: "boas festas! · telinhas · clube de livro e filme",
+    fundo: "fotos/natal/fundo-xadrez.jpg",     // fundo xadrez no lugar do papel kraft
+    guirlanda: "fotos/natal/guirlanda.png",    // guirlanda pendurada no topo
+    gorro: true,                               // gorro no "t" do telinhas
+    gorroImg: "fotos/natal/gorro.png",
+    arvore: "fotos/natal/arvore.png",          // árvore no meio, entre os doces e os presentes
+    luzes: false,  // varal de luzinhas desenhado (desligado porque a guirlanda já faz esse papel)
+    neve: true,    // neve caindo devagar (some para quem pede menos animação no celular)
+    // adesivos natalinos de cada pasta (até 5 por pasta, posição automática)
+    selos: {
+        programacao: ["fotos/natal/selo-treno.png","fotos/natal/selo-caixa-correio.png","fotos/natal/selo-coelhos.png"],
+        filmes: ["fotos/natal/selo-cavalinho.png","fotos/natal/selo-christmas-island.png"],
+        livros: ["fotos/natal/selo-arvore-1963.png","fotos/natal/selo-arvore-8c.png"],
+      },
+    // dá para trocar também as imagens grandes da capa (tv, livros, pasta):
+    imagens: { tv: "fotos/natal/biscoitos.png", livros: "fotos/natal/presentes-vermelhos.png" },
+  },
+
   // --- Imagens da capa ----------------------------------------------
   // Arquivos na pasta fotos/. Troque o nome para usar outra imagem.
   imagens: {
@@ -104,6 +129,20 @@ window.TELINHAS = {
     cuidado: "O livro trata de depressão, internação psiquiátrica e tentativa de suicídio. Se a leitura pesar, tudo bem pausar ou conversar com as amigas. No Brasil, o CVV atende de graça, 24 horas, pelo telefone 188 ou pelo chat em cvv.org.br.",
   },
 
+  // --- Histórico (wrapped) -------------------------------------------
+  // Cada mês que acabou entra aqui. Ele sai da Programação e vira uma página
+  // no wrapped (#wrapped), com livro, filmes, encontro, estrelas e reviews.
+  // Na virada do mês, copie os dados do livro que acabou para cá antes de
+  // trocar o "livro" lá em cima. "encontro" é a data da discussão do mês.
+  historico: [
+    {
+      mes: "2026-11",
+      encontro: "2026-12-05",
+      livro: { id: "redoma-de-vidro", titulo: "A Redoma de Vidro", autora: "Sylvia Plath", capa: "fotos/capa-redoma-de-vidro.jpg", capitulos: 20 },
+      citacao: "Não teria feito a menor diferença se ela tivesse me dado uma passagem para a Europa ou um cruzeiro ao redor do mundo, porque onde quer que eu estivesse, fosse o convés de um navio, um café parisiense ou Bangcoc, estaria sempre sob a mesma redoma de vidro, sendo lentamente cozida em meu próprio ar viciado.",
+    },
+  ],
+
   // --- Próximos livros (aparecem nas setinhas da pasta Livros) -----
   // Copie o modelo, troque os dados e tire as barras do começo:
   // { mes: "2026-12", titulo: "", autora: "", capa: "fotos/capa-x.jpg", drive_url: "", sinopse: "", inicio: "2026-12-01", fim: "2026-12-31" },
@@ -159,6 +198,20 @@ window.TELINHAS = {
       { id: 50, tipo: "livro", titulo: "A Hora da Estrela", titulo_original: "", autor: "Clarice Lispector", ano: 1977, capa_url: "", nota: "curtinho e perfeito pra um mês corrido", fonte: "manual", fonte_id: null, sugerido_por: "m3", criado_em: "2026-11-20T12:00:00Z" },
       { id: 52, tipo: "livro", titulo: "Mulherzinhas", titulo_original: "Little Women", autor: "Louisa May Alcott", ano: 1868, capa_url: "", nota: "", fonte: "manual", fonte_id: null, sugerido_por: "m1", criado_em: "2026-11-21T12:00:00Z" },
       { id: 51, tipo: "filme", titulo: "Retrato de uma Jovem em Chamas", titulo_original: "Portrait de la jeune fille en feu", autor: "Céline Sciamma", ano: 2019, pais: "França", capa_url: "", nota: "", fonte: "manual", fonte_id: null, sugerido_por: "m1", criado_em: "2026-11-22T12:00:00Z" },
+    ],
+    presencas: [
+      { evento_id: 2, membro_id: "m1", status: "vou" }, { evento_id: 2, membro_id: "m2", status: "vou" }, { evento_id: 2, membro_id: "m3", status: "vou" },
+      { evento_id: 2, membro_id: "m4", status: "vou" }, { evento_id: 2, membro_id: "m6", status: "vou" }, { evento_id: 2, membro_id: "m8", status: "vou" },
+    ],
+    leitura: ["m1", "m2", "m3", "m4", "m5", "m6", "m8", "m9"].map(id => ({ livro: "redoma-de-vidro", membro_id: id, capitulo: 21 })),
+    avaliacoes: [
+      { tipo: "livro", item: "redoma-de-vidro", membro_id: "m1", estrelas: 4, texto: "", publica: true },
+      { tipo: "livro", item: "redoma-de-vidro", membro_id: "m2", estrelas: 2.5, texto: "pesado, mas a escrita é linda", publica: true },
+      { tipo: "livro", item: "redoma-de-vidro", membro_id: "m3", estrelas: 3, texto: "a figueira não sai da cabeça", publica: true },
+      { tipo: "filme", item: "1", membro_id: "m1", estrelas: 5, texto: "", publica: true },
+      { tipo: "filme", item: "1", membro_id: "m3", estrelas: 4.5, texto: "", publica: true },
+      { tipo: "filme", item: "2", membro_id: "m2", estrelas: 5, texto: "a trilha sonora carregou o filme", publica: true },
+      { tipo: "filme", item: "2", membro_id: "m4", estrelas: 4, texto: "", publica: true },
     ],
     eventos: [
       { id: 2, data: "2026-12-05", titulo: "Discussão: A Redoma de Vidro + filmes", tipo: "encontro", descricao: "", local: "a combinar" },

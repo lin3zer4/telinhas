@@ -341,8 +341,8 @@
       </div>`;
   }
 
-  function fichas(eventos, presencas, membros) {
-    if (!eventos.length) return `<p class="vazio-msg">Nenhum evento ainda. Crie o primeiro aqui embaixo.</p>`;
+  function fichas(eventos, presencas, membros, soProximos) {
+    if (!eventos.length) return soProximos ? `<p class="vazio-msg">Nada marcado daqui para frente. O que já rolou está no <a href="#wrapped">wrapped</a>.</p>` : `<p class="vazio-msg">Nenhum evento ainda. Crie o primeiro aqui embaixo.</p>`;
     const nome = id => (membros.find(m => m.id === id) || {}).nome || "alguém";
     const ROT = { vou: "vou", talvez: "talvez", nao: "não vou" };
     return `<div class="fichas">${eventos.map(e => {
@@ -383,11 +383,44 @@
 
   async function programacao() {
     const [eventos, presencas, membros, filmesMes, cks] = await Promise.all([DB.eventos(), DB.presencas(), DB.membros(), DB.filmes(C.filmesMes), DB.checkins(C.livro.inicio.slice(0, 7))]);
+    // o que já passou vai para o wrapped; aqui ficam só os próximos
+    const ativos = eventos.filter(e => data(e.data) >= hoje);
+    const mesAtual = C.livro.inicio.slice(0, 7);
+    const topo = mesConcluido(mesAtual) ? fimDeMes(mesAtual, ativos) : destaques(eventos, presencas, membros, filmesMes, cks);
     return `
       ${cab("Programação", "")}
-      <section class="bloco colado">${destaques(eventos, presencas, membros, filmesMes, cks)}</section>
+      <section class="bloco colado">${topo}</section>
       <section class="bloco">${calendario(eventos)}</section>
-      <section class="bloco">${rot("confirmados", "Agenda", "Confirme presença em cada um. Todo mundo vê quem vai.")}${fichas(eventos, presencas, membros)}${formEvento()}</section>`;
+      <section class="bloco">${rot("confirmados", "Agenda", "Confirme presença em cada um. Todo mundo vê quem vai.")}${fichas(ativos, presencas, membros, true)}${formEvento()}</section>`;
+  }
+
+  // quando o mês acaba: um convite para o wrapped e o próximo mês "a definir"
+  function fimDeMes(chave, ativos) {
+    const [a, m] = chave.split("-").map(Number), prox = new Date(a, m, 1);
+    const enc = ativos.find(e => e.tipo === "encontro");
+    return `
+      <div class="destaques">
+        <a class="papel convite c-wrap" href="#wrapped">
+          <div class="arte"><span class="dd">✓</span><span class="mm">${MES3[m - 1]}</span></div>
+          <div class="txt">
+            <div class="topo-convite"><span class="tags"><span class="tag concluido">concluído ✓</span></span></div>
+            <small>${MESES[m - 1]} acabou</small>
+            <h3>o wrapped de ${MESES[m - 1]}</h3>
+            <p class="muted">Livro, filmes, encontro, estrelas e reviews do mês, tudo num lugar só.</p>
+            <span class="lnk-ck">ver o wrapped →</span>
+          </div>
+        </a>
+        <article class="papel convite c-prox">
+          <div class="arte">${ICONES.livro}<span class="mm">${MES3[prox.getMonth()]}</span></div>
+          <div class="txt">
+            <div class="topo-convite"><span class="tags"><span class="tag livro">livro</span><span class="tag filme">filmes</span></span><span class="selinho">a definir</span></div>
+            <small>próximo mês</small>
+            <h3>${MESES[prox.getMonth()]}</h3>
+            <p class="muted">${enc ? `Próximo encontro: ${porExtenso(data(enc.data))}.` : "O livro e os filmes saem do sorteio."}</p>
+            <a class="lnk-ck" href="#sorteio">ir para o sorteio →</a>
+          </div>
+        </article>
+      </div>`;
   }
 
   // ---------- filmes (dá para trocar de mês) ----------
@@ -1136,8 +1169,101 @@
   // depois de arrastar, o toque não conta como clique (não abre livro nem troca de dona sem querer)
   app.addEventListener("click", e => { if (engoleClique && e.isTrusted) { engoleClique = false; e.stopPropagation(); e.preventDefault(); } }, true);
 
+  // ---------- wrapped: o que já rolou, mês a mês ----------
+  // Cada mês concluído fica em config.historico. Os números vêm do Supabase.
+  const historico = () => (C.historico || []).slice().sort((a, b) => b.mes.localeCompare(a.mes));
+  const mesConcluido = chave => (C.historico || []).some(h => h.mes === chave);
+  let wrapVer = null;
+  const media = l => l.length ? l.reduce((t, a) => t + Number(a.estrelas), 0) / l.length : 0;
+  const nota1 = n => n.toFixed(1).replace(".", ",");
+
+  async function wrapped() {
+    const H = historico();
+    if (!H.length) return `${cab("Wrapped", "o que já rolou")}<p class="vazio-msg">Ainda não tem nenhum mês concluído.</p>`;
+    if (!wrapVer || !H.some(h => h.mes === wrapVer)) wrapVer = H[0].mes;
+    const W = H.find(h => h.mes === wrapVer), L = W.livro || {};
+    const [ano, mes] = W.mes.split("-").map(Number), nomeMes = MESES[mes - 1];
+    const [membros, fs, eventos, presencas, leit] = await Promise.all([DB.membros(), DB.filmes(W.mes), DB.eventos(), DB.presencas(), L.id ? DB.leitura(L.id) : []]);
+    const [avL, avF] = await Promise.all([L.id ? DB.avaliacoes("livro", [L.id]) : [], DB.avaliacoes("filme", fs.map(f => f.id))]);
+    const M = id => membros.find(x => x.id === id) || { nome: "alguém" };
+    const pub = l => l.filter(a => a.publica !== false);
+    // eventos do mês (e o encontro de discussão, que pode cair no mês seguinte)
+    const doMes = e => e.data === W.encontro || (e.data.slice(0, 7) === W.mes && !H.some(h => h !== W && h.encontro === e.data));
+    const evs = eventos.filter(doMes).filter(e => data(e.data) < hoje);
+    const enc = evs.find(e => e.tipo === "encontro");
+    const foram = enc ? presencas.filter(p => p.evento_id === enc.id && p.status === "vou").map(p => M(p.membro_id)) : [];
+    const terminaram = L.capitulos ? leit.filter(l => l.capitulo >= L.capitulos).map(l => M(l.membro_id)) : [];
+    const avLp = pub(avL), avFp = pub(avF);
+    const notaF = f => pub(avF.filter(a => a.item === String(f.id)));
+    const fav = fs.slice().sort((a, b) => media(notaF(b)) - media(notaF(a)))[0];
+    const todas = [...avLp.map(a => ({ ...a, sobre: L.titulo })), ...avFp.map(a => ({ ...a, sobre: (fs.find(f => String(f.id) === a.item) || {}).titulo_br || "" }))];
+    const reviews = todas.filter(a => (a.texto || "").trim());
+    const chips = l => l.length ? `<div class="w-gente">${l.map(x => `<span class="w-p">${avatar(x.nome, "w-av", x.icone)}<b>${esc(x.nome)}</b></span>`).join("")}</div>` : "";
+    const capa = L.capa ? `<img src="${esc(L.capa)}" alt="Capa de ${esc(L.titulo)}">` : `<div class="w-capa-ph">${esc(L.titulo || "")}</div>`;
+    const numeros = [
+      [L.titulo ? 1 : 0, "livro"], [L.capitulos || 0, "capítulos"], [fs.length, fs.length === 1 ? "filme" : "filmes"],
+      [evs.length, evs.length === 1 ? "encontro" : "encontros"], [todas.length, "avaliações"], [reviews.length, reviews.length === 1 ? "review" : "reviews"],
+    ].filter(([n]) => n);
+    return `
+      ${cab("Wrapped", "o que já rolou no telinhas")}
+      ${H.length > 1 ? `<nav class="w-meses" aria-label="Meses concluídos">${H.map(h => { const [a2, m2] = h.mes.split("-").map(Number); return `<button class="pilula" type="button" data-wrap="${h.mes}" aria-pressed="${h.mes === W.mes}">${MESES[m2 - 1]} ${a2}</button>`; }).join("")}</nav>` : ""}
+      <section class="bloco colado wrap">
+        <article class="w-card w-abre">
+          <small>telinhas wrapped</small>
+          <h2>${nomeMes}<span>${ano}</span></h2>
+          <p>um mês de ${L.titulo ? "leitura, " : ""}filmes e conversa. ✓ concluído</p>
+        </article>
+
+        ${L.titulo ? `<article class="w-card w-livro">
+          <div class="w-capa">${capa}</div>
+          <div class="w-info">
+            <small>o livro do mês</small>
+            <h3>${esc(L.titulo)}</h3>
+            <p class="w-sub">${esc(L.autora || "")}</p>
+            ${avLp.length ? `<div class="w-nota"><b>${nota1(media(avLp))}</b>${estrelasHTML(media(avLp))}<span>${avLp.length} ${avLp.length === 1 ? "avaliação" : "avaliações"}</span></div>` : ""}
+            ${terminaram.length ? `<p class="w-tit-p">${terminaram.length} ${terminaram.length === 1 ? "terminou" : "terminaram"} a leitura</p>${chips(terminaram)}` : ""}
+          </div>
+        </article>` : ""}
+
+        ${fs.length ? `<article class="w-card w-filmes">
+          <small>na tela</small>
+          <h3>${fs.length === 1 ? "o filme do mês" : `os ${fs.length} filmes do mês`}</h3>
+          <div class="w-posters">${fs.map(f => { const n = notaF(f); return `
+            <figure${fav && fav.id === f.id && n.length && fs.length > 1 ? ` class="fav"` : ""}>
+              ${f.poster_url ? `<img src="${esc(f.poster_url)}" alt="Pôster de ${esc(f.titulo_br || f.titulo)}" loading="lazy">` : `<div class="w-capa-ph">${esc(f.titulo_br || f.titulo)}</div>`}
+              ${fav && fav.id === f.id && n.length && fs.length > 1 ? `<span class="w-fita">favorito do mês</span>` : ""}
+              <figcaption><b>${esc(f.titulo_br || f.titulo)}</b>${f.tipo === "escolha" && f.criado_por ? `<span>escolha ${daDe(M(f.criado_por).nome)}</span>` : ""}
+                ${n.length ? `<span class="w-nota mini"><b>${nota1(media(n))}</b>${estrelasHTML(media(n))}</span>` : ""}</figcaption>
+            </figure>`; }).join("")}</div>
+        </article>` : ""}
+
+        ${enc ? `<article class="w-card w-enc">
+          <small>o encontro</small>
+          <h3>${porExtenso(data(enc.data))}</h3>
+          <p class="w-sub">${SEMANA[data(enc.data).getDay()]}${enc.local && enc.local !== "a combinar" ? ` · ${esc(enc.local)}` : ""}</p>
+          ${foram.length ? `<p class="w-grande">${foram.length}<span>${foram.length === 1 ? "foi" : "foram"}</span></p>${chips(foram)}` : ""}
+        </article>` : ""}
+
+        <article class="w-card w-num">
+          <small>em números</small>
+          <div class="w-numeros">${numeros.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join("")}</div>
+        </article>
+
+        ${reviews.length ? `<article class="w-card w-rev">
+          <small>vocês disseram</small>
+          <div class="w-quotes">${reviews.map(a => `
+            <blockquote>
+              ${a.spoiler ? `<details><summary>tem spoiler · tocar para ler</summary><p>“${esc(a.texto)}”</p></details>` : `<p>“${esc(a.texto)}”</p>`}
+              <footer>${avatar(M(a.membro_id).nome, "w-av", M(a.membro_id).icone)}<span><b>${esc(M(a.membro_id).nome)}</b> sobre ${esc(a.sobre)}</span>${estrelasHTML(Number(a.estrelas))}</footer>
+            </blockquote>`).join("")}</div>
+        </article>` : ""}
+
+        ${W.citacao ? `<article class="w-card w-cit"><small>a frase do mês</small><p>“${esc(W.citacao)}”</p>${L.autora ? `<span>${esc(L.autora)}</span>` : ""}</article>` : ""}
+      </section>`;
+  }
+
   // ---------- roteador ----------
-  const VIEWS = { inicio: capa, programacao, filmes, livros, estantes: () => estantes(), sugestoes: () => estantes(), sorteio: () => estantes("sorteio"), regras, aniversarios };
+  const VIEWS = { inicio: capa, programacao, filmes, livros, estantes: () => estantes(), sugestoes: () => estantes(), sorteio: () => estantes("sorteio"), regras, aniversarios, wrapped };
   async function mostrar() {
     const id = location.hash.slice(1);
     const view = VIEWS[id] ? id : "inicio";
@@ -1148,7 +1274,7 @@
     if (view !== "inicio") app.innerHTML = `<div class="pagina">${app.innerHTML}</div>`;
     pintarLombadas();
     document.querySelectorAll(".menu-lista a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + view ? "page" : "false"));
-    document.title = view === "inicio" ? "Telinhas" : "Telinhas · " + ({ programacao: "Programação", filmes: "Filmes", livros: "Livros", regras: "Regras", aniversarios: "Aniversários", estantes: "Estantes", sugestoes: "Estantes", sorteio: "Sorteio" })[view];
+    document.title = view === "inicio" ? "Telinhas" : "Telinhas · " + ({ programacao: "Programação", filmes: "Filmes", livros: "Livros", regras: "Regras", aniversarios: "Aniversários", estantes: "Estantes", sugestoes: "Estantes", sorteio: "Sorteio", wrapped: "Wrapped" })[view];
   }
   // ---------- menu do topo ----------
   const menuBtn = $("#menu-btn"), menuLista = $("#menu-lista");
@@ -1372,6 +1498,9 @@
       const [a, m] = (filmesVer || C.filmesMes).split("-").map(Number);
       const n = new Date(a, m - 1 + Number(t.dataset.mesFilme), 1);
       filmesVer = chaveMes(n.getFullYear(), n.getMonth() + 1);
+      mostrar();
+    } else if (t.dataset.wrap) {
+      wrapVer = t.dataset.wrap;
       mostrar();
     } else if (t.dataset.cal) {
       const n = new Date(calVer.ano, calVer.mes + Number(t.dataset.cal), 1);

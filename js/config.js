@@ -152,6 +152,14 @@ window.TELINHAS = {
   proximosLivros: [
     {
       mes: "2026-12", id: "vox",
+      capa: "fotos/capa-vox.jpg", contracapa: "fotos/contracapa-vox.jpg",
+      ficha: [
+        ["Original", "Vox"],
+        ["Autora", "Christina Dalcher, linguista dos Estados Unidos"],
+        ["Edição", "Arqueiro, 2018 (ISBN 978-85-8041-889-7)"],
+        ["Gênero", "Distopia"],
+        ["Como chegou", "sorteio do mês, indicação da vi"],
+      ],
       sinopse: "Nos Estados Unidos, um novo governo decide que as mulheres só podem falar cem palavras por dia, contadas por um bracelete no pulso que dá choque a cada palavra a mais. A linguista Jean McClellan, que antes estudava a fala e o cérebro, agora vive calada em casa enquanto vê a filha crescer quase sem palavras. Quando o governo precisa da ajuda dela, Jean vê uma chance de virar o jogo.",
       // capitulos: 0,   // ponha aqui o número de capítulos para ligar os marcadores
     },

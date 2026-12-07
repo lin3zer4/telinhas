@@ -342,7 +342,7 @@
   }
 
   function fichas(eventos, presencas, membros, soProximos) {
-    if (!eventos.length) return soProximos ? `<p class="vazio-msg">Nada marcado daqui para frente. O que já rolou está no <a href="#wrapped">wrapped</a>.</p>` : `<p class="vazio-msg">Nenhum evento ainda. Crie o primeiro aqui embaixo.</p>`;
+    if (!eventos.length) return soProximos ? `<p class="vazio-msg">Nada marcado daqui para frente. O que já rolou está nos envelopes aqui em cima.</p>` : `<p class="vazio-msg">Nenhum evento ainda. Crie o primeiro aqui embaixo.</p>`;
     const nome = id => (membros.find(m => m.id === id) || {}).nome || "alguém";
     const ROT = { vou: "vou", talvez: "talvez", nao: "não vou" };
     return `<div class="fichas">${eventos.map(e => {
@@ -387,11 +387,37 @@
     const ativos = eventos.filter(e => data(e.data) >= hoje);
     const mesAtual = C.livro.inicio.slice(0, 7);
     const topo = mesConcluido(mesAtual) ? fimDeMes(mesAtual, ativos) : destaques(eventos, presencas, membros, filmesMes, cks);
+    const H = historico();
+    const cartas = await Promise.all(H.map(W => cartaDoMes(W, H)));
+    const envelopes = H.length ? `<section class="bloco">${rot("guardado com carinho", "Os meses que passaram", "Toque no envelope para abrir.")}
+        <div class="envelopes">${H.map((W, i) => envelopeHTML(W, cartas[i])).join("")}</div></section>` : "";
     return `
       ${cab("Programação", "")}
+      ${mesConcluido(mesAtual) ? "" : `<div class="mes-agora"><small>agora</small><b>${MESES[Number(mesAtual.slice(5)) - 1]}</b></div>`}
       <section class="bloco colado">${topo}</section>
+      ${envelopes}
       <section class="bloco">${calendario(eventos)}</section>
       <section class="bloco">${rot("confirmados", "Agenda", "Confirme presença em cada um. Todo mundo vê quem vai.")}${fichas(ativos, presencas, membros, true)}${formEvento()}</section>`;
+  }
+
+  // envelope de um mês concluído: fechado com selo; abre e mostra a carta (o wrapped do mês)
+  const envAbertos = new Set();
+  function envelopeHTML(W, carta) {
+    const [a, m] = W.mes.split("-").map(Number), aberto = envAbertos.has(W.mes);
+    return `
+      <div class="envelope${aberto ? " aberto" : ""}" data-env="${W.mes}">
+        <button class="env" type="button" data-envelope="${W.mes}" aria-expanded="${aberto}" aria-label="${aberto ? "Fechar" : "Abrir"} o envelope de ${MESES[m - 1]}">
+          <span class="env-fundo"></span>
+          <span class="env-papel"><small>telinhas</small><b>${MESES[m - 1]}</b></span>
+          <span class="env-bolso"></span>
+          <span class="env-aba"></span>
+          <span class="env-selo" aria-hidden="true">T</span>
+          <span class="env-sobre"><span class="env-para">para: as telinhas</span><span class="env-mes">${MESES[m - 1]}<small>${a}</small></span></span>
+          <span class="env-carimbo">concluído ✓</span>
+          <span class="env-dica">${aberto ? "fechar" : "abrir"}</span>
+        </button>
+        <div class="env-carta wrap"${aberto ? "" : " hidden"}>${carta}</div>
+      </div>`;
   }
 
   // quando o mês acaba: um convite para o wrapped e o próximo mês "a definir"
@@ -400,14 +426,14 @@
     const enc = ativos.find(e => e.tipo === "encontro");
     return `
       <div class="destaques">
-        <a class="papel convite c-wrap" href="#wrapped">
+        <a class="papel convite c-wrap" href="#programacao" data-abre-env="${chave}">
           <div class="arte"><span class="dd">✓</span><span class="mm">${MES3[m - 1]}</span></div>
           <div class="txt">
             <div class="topo-convite"><span class="tags"><span class="tag concluido">concluído ✓</span></span></div>
             <small>${MESES[m - 1]} acabou</small>
             <h3>o wrapped de ${MESES[m - 1]}</h3>
             <p class="muted">Livro, filmes, encontro, estrelas e reviews do mês, tudo num lugar só.</p>
-            <span class="lnk-ck">ver o wrapped →</span>
+            <span class="lnk-ck">abrir o envelope ↓</span>
           </div>
         </a>
         <article class="papel convite c-prox">
@@ -590,6 +616,17 @@
       <button class="seta" type="button" data-mes-livro="1" aria-label="Próximo mês">›</button>
     </div>`;
 
+  // o livro de cada mês: o atual, o que estava no config antes do sorteio, ou o do histórico
+  const primeiroMesLivro = () => [C.livro, C.livroOriginal, ...(C.historico || []).map(h => ({ inicio: h.mes + "-01" }))].filter(Boolean).map(l => l.inicio.slice(0, 7)).sort()[0];
+  function livroDe(chave) {
+    if (C.livro.inicio.slice(0, 7) === chave) return C.livro;
+    if (C.livroOriginal && C.livroOriginal.inicio.slice(0, 7) === chave) return C.livroOriginal;
+    const h = (C.historico || []).find(x => x.mes === chave);
+    if (!h || !h.livro) return null;
+    const [a, m] = chave.split("-").map(Number);
+    return { ficha: [], sinopse: "", metas: {}, citacao: h.citacao || "", inicio: chave + "-01", fim: iso(new Date(a, m, 0)), ...h.livro };
+  }
+
   async function outroLivro(chave, a, m) {
     const P = (C.proximosLivros || []).find(x => x.mes === chave);
     const [cks, membros] = await Promise.all([DB.checkins(chave), DB.membros()]);
@@ -618,11 +655,11 @@
   }
 
   async function livros() {
-    const L = C.livro, ini = data(L.inicio), fim = data(L.fim);
-    const chaveAtual = L.inicio.slice(0, 7);
-    if (!livroVer) livroVer = chaveAtual;
+    if (!livroVer) livroVer = C.livro.inicio.slice(0, 7);
     const [va, vm] = livroVer.split("-").map(Number);
-    if (livroVer !== chaveAtual) return await outroLivro(livroVer, va, vm);
+    const L = livroDe(livroVer);
+    if (!L) return await outroLivro(livroVer, va, vm);
+    const ini = data(L.inicio), fim = data(L.fim), chaveAtual = livroVer;
     const [leit, membros, avs, cks] = await Promise.all([DB.leitura(L.id), DB.membros(), DB.avaliacoes("livro", [L.id]), DB.checkins(chaveAtual)]);
     const leitoras = membros.filter(m => !cks.some(c => c.membro_id === m.id && !c.vai)); // quem disse "esse eu pulo" sai dos marcadores
     let num, txt;
@@ -671,7 +708,8 @@
     };
     return `
       ${cab("Livros", "o livro do mês")}
-      <section class="bloco colado">${navLivro(va, vm, true)}
+      <section class="bloco colado">${navLivro(va, vm, livroVer <= primeiroMesLivro())}
+        ${livroVer < C.livro.inicio.slice(0, 7) ? `<p class="livro-passado">livro de ${MESES[vm - 1]} · leitura concluída ✓</p>` : ""}
         <div class="papel livro-card">
           ${L.capa && L.contracapa ? `<div class="vira-wrap"><button class="livro-vira" type="button" data-virar aria-label="Virar o livro"><span class="face frente"><img src="${esc(L.capa)}" alt="Capa de ${esc(L.titulo)}"></span><span class="face verso"><img src="${esc(L.contracapa)}" alt="Contracapa de ${esc(L.titulo)}"></span></button><span class="dica">toque para virar</span></div>` : `<div class="capa">${capa}</div>`}
           <div class="info">
@@ -1188,7 +1226,16 @@
     const H = historico();
     if (!H.length) return `${cab("Wrapped", "o que já rolou")}<p class="vazio-msg">Ainda não tem nenhum mês concluído.</p>`;
     if (!wrapVer || !H.some(h => h.mes === wrapVer)) wrapVer = H[0].mes;
-    const W = H.find(h => h.mes === wrapVer), L = W.livro || {};
+    const W = H.find(h => h.mes === wrapVer);
+    return `
+      ${cab("Wrapped", "o que já rolou no telinhas")}
+      ${H.length > 1 ? `<nav class="w-meses" aria-label="Meses concluídos">${H.map(h => { const [a2, m2] = h.mes.split("-").map(Number); return `<button class="pilula" type="button" data-wrap="${h.mes}" aria-pressed="${h.mes === W.mes}">${MESES[m2 - 1]} ${a2}</button>`; }).join("")}</nav>` : ""}
+      <section class="bloco colado wrap">${await cartaDoMes(W, H)}</section>`;
+  }
+
+  // o que aconteceu num mês concluído (vai no wrapped e dentro do envelope da Programação)
+  async function cartaDoMes(W, H) {
+    const L = W.livro || {};
     const [ano, mes] = W.mes.split("-").map(Number), nomeMes = MESES[mes - 1];
     const [membros, fs, eventos, presencas, leit] = await Promise.all([DB.membros(), DB.filmes(W.mes), DB.eventos(), DB.presencas(), L.id ? DB.leitura(L.id) : []]);
     const [avL, avF] = await Promise.all([L.id ? DB.avaliacoes("livro", [L.id]) : [], DB.avaliacoes("filme", fs.map(f => f.id))]);
@@ -1212,9 +1259,6 @@
       [evs.length, evs.length === 1 ? "encontro" : "encontros"], [todas.length, "avaliações"], [reviews.length, reviews.length === 1 ? "review" : "reviews"],
     ].filter(([n]) => n);
     return `
-      ${cab("Wrapped", "o que já rolou no telinhas")}
-      ${H.length > 1 ? `<nav class="w-meses" aria-label="Meses concluídos">${H.map(h => { const [a2, m2] = h.mes.split("-").map(Number); return `<button class="pilula" type="button" data-wrap="${h.mes}" aria-pressed="${h.mes === W.mes}">${MESES[m2 - 1]} ${a2}</button>`; }).join("")}</nav>` : ""}
-      <section class="bloco colado wrap">
         <article class="w-card w-abre">
           <small>telinhas wrapped</small>
           <h2>${nomeMes}<span>${ano}</span></h2>
@@ -1265,8 +1309,7 @@
             </blockquote>`).join("")}</div>
         </article>` : ""}
 
-        ${W.citacao ? `<article class="w-card w-cit"><small>a frase do mês</small><p>“${esc(W.citacao)}”</p>${L.autora ? `<span>${esc(L.autora)}</span>` : ""}</article>` : ""}
-      </section>`;
+        ${W.citacao ? `<article class="w-card w-cit"><small>a frase do mês</small><p>“${esc(W.citacao)}”</p>${L.autora ? `<span>${esc(L.autora)}</span>` : ""}</article>` : ""}`;
   }
 
   // ---------- o mês que está valendo ----------
@@ -1485,6 +1528,14 @@
     z.querySelector(".fechar").focus();
   }
   app.addEventListener("click", e => { const z = e.target.closest("[data-zoom]"); if (z) abrirPoster(z.dataset.zoom); });
+  // convite "abrir o envelope": abre e rola até ele
+  app.addEventListener("click", e => {
+    const a = e.target.closest("[data-abre-env]"); if (!a) return;
+    e.preventDefault();
+    const env = $(`.envelope[data-env="${a.dataset.abreEnv}"]`); if (!env) return;
+    if (!env.classList.contains("aberto")) env.querySelector("[data-envelope]").click();
+    env.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   app.addEventListener("keydown", e => { const z = e.target.closest("[data-zoom]"); if (z && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrirPoster(z.dataset.zoom); } });
 
   // ---------- ações nas páginas ----------
@@ -1552,7 +1603,7 @@
       const [a, m] = (livroVer || C.livro.inicio.slice(0, 7)).split("-").map(Number);
       const n = new Date(a, m - 1 + Number(t.dataset.mesLivro), 1);
       const k = chaveMes(n.getFullYear(), n.getMonth() + 1);
-      if (k < C.livro.inicio.slice(0, 7)) return;
+      if (k < primeiroMesLivro()) return;
       livroVer = k;
       mostrar();
     } else if (t.dataset.mesFilme) {
@@ -1560,6 +1611,13 @@
       const n = new Date(a, m - 1 + Number(t.dataset.mesFilme), 1);
       filmesVer = chaveMes(n.getFullYear(), n.getMonth() + 1);
       mostrar();
+    } else if (t.dataset.envelope) {
+      const k = t.dataset.envelope, env = t.closest(".envelope"), abrir = !envAbertos.has(k);
+      abrir ? envAbertos.add(k) : envAbertos.delete(k);
+      env.classList.toggle("aberto", abrir);
+      t.setAttribute("aria-expanded", abrir);
+      t.querySelector(".env-dica").textContent = abrir ? "fechar" : "abrir";
+      env.querySelector(".env-carta").hidden = !abrir;
     } else if (t.dataset.wrap) {
       wrapVer = t.dataset.wrap;
       mostrar();

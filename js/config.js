@@ -146,7 +146,16 @@ window.TELINHAS = {
   // --- Próximos livros (aparecem nas setinhas da pasta Livros) -----
   // Copie o modelo, troque os dados e tire as barras do começo:
   // { mes: "2026-12", titulo: "", autora: "", capa: "fotos/capa-x.jpg", drive_url: "", sinopse: "", inicio: "2026-12-01", fim: "2026-12-31" },
-  proximosLivros: [],
+  // O livro sorteado já entra sozinho na página Livros. Aqui dá para completar
+  // o que o sorteio não traz (capítulos, link do drive, sinopse, metas...).
+  // O "id" precisa continuar o mesmo depois, porque guarda capítulos e estrelas.
+  proximosLivros: [
+    {
+      mes: "2026-12", id: "vox",
+      sinopse: "Nos Estados Unidos, um novo governo decide que as mulheres só podem falar cem palavras por dia, contadas por um bracelete no pulso que dá choque a cada palavra a mais. A linguista Jean McClellan, que antes estudava a fala e o cérebro, agora vive calada em casa enquanto vê a filha crescer quase sem palavras. Quando o governo precisa da ajuda dela, Jean vê uma chance de virar o jogo.",
+      // capitulos: 0,   // ponha aqui o número de capítulos para ligar os marcadores
+    },
+  ],
 
   // --- Calendário ---------------------------------------------------
   calendario: {
@@ -195,6 +204,8 @@ window.TELINHAS = {
       { id: "m9", nome: "stella", dia_aniversario: null, mes_aniversario: null },
     ],
     sugestoes: [
+      { id: 60, tipo: "livro", titulo: "Vox", titulo_original: "", autor: "Christina Dalcher", ano: 2018, capa_url: "https://covers.openlibrary.org/b/id/10187413-M.jpg", nota: "", fonte: "manual", fonte_id: null, sugerido_por: "m5", criado_em: "2026-11-25T12:00:00Z" },
+      { id: 61, tipo: "filme", titulo: "Os Rejeitados", titulo_original: "The Holdovers", autor: "Alexander Payne", ano: 2023, pais: "EUA", genero: "drama, comédia", capa_url: "", sinopse: "", nota: "", fonte: "manual", fonte_id: null, sugerido_por: "m6", criado_em: "2026-11-25T12:00:00Z" },
       { id: 50, tipo: "livro", titulo: "A Hora da Estrela", titulo_original: "", autor: "Clarice Lispector", ano: 1977, capa_url: "", nota: "curtinho e perfeito pra um mês corrido", fonte: "manual", fonte_id: null, sugerido_por: "m3", criado_em: "2026-11-20T12:00:00Z" },
       { id: 52, tipo: "livro", titulo: "Mulherzinhas", titulo_original: "Little Women", autor: "Louisa May Alcott", ano: 1868, capa_url: "", nota: "", fonte: "manual", fonte_id: null, sugerido_por: "m1", criado_em: "2026-11-21T12:00:00Z" },
       { id: 51, tipo: "filme", titulo: "Retrato de uma Jovem em Chamas", titulo_original: "Portrait de la jeune fille en feu", autor: "Céline Sciamma", ano: 2019, pais: "França", capa_url: "", nota: "", fonte: "manual", fonte_id: null, sugerido_por: "m1", criado_em: "2026-11-22T12:00:00Z" },
@@ -212,6 +223,14 @@ window.TELINHAS = {
       { tipo: "filme", item: "1", membro_id: "m3", estrelas: 4.5, texto: "", publica: true },
       { tipo: "filme", item: "2", membro_id: "m2", estrelas: 5, texto: "a trilha sonora carregou o filme", publica: true },
       { tipo: "filme", item: "2", membro_id: "m4", estrelas: 4, texto: "", publica: true },
+    ],
+    indicacoes: [
+      { mes: "2026-12", tipo: "livro", membro_id: "m5", sugestao_id: 60 },
+      { mes: "2026-12", tipo: "filme", membro_id: "m6", sugestao_id: 61 },
+    ],
+    sorteios: [
+      { mes: "2026-12", tipo: "livro", sugestao_id: 60, sorteado_por: "m1" },
+      { mes: "2026-12", tipo: "filme", sugestao_id: 61, sorteado_por: "m1" },
     ],
     eventos: [
       { id: 2, data: "2026-12-05", titulo: "Discussão: A Redoma de Vidro + filmes", tipo: "encontro", descricao: "", local: "a combinar" },

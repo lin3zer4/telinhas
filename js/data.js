@@ -21,8 +21,8 @@
     sugestoes: structuredClone(C.demo.sugestoes || []),
     quero: [],
     checkins: [],
-    indicacoes: [],
-    sorteios: [],
+    indicacoes: structuredClone(C.demo.indicacoes || []),
+    sorteios: structuredClone(C.demo.sorteios || []),
     eu: null,
     senhas: {}, // modo demonstração: perfil -> senha
     proxId: 100,
@@ -148,8 +148,9 @@
     async novoFilme(f) {
       const { membro } = await this.sessao();
       if (!membro) throw new Error("Entre na sua conta para sugerir um filme.");
-      if (!sb) { mem.filmes.push({ ...f, id: mem.proxId++, criado_por: membro.id }); return; }
-      ok(await sb.from("filmes").insert({ ...f, criado_por: membro.id }));
+      // criado_por pode vir pronto (filme sorteado: fica no nome de quem indicou)
+      if (!sb) { mem.filmes.push({ criado_por: membro.id, ...f, id: mem.proxId++ }); return; }
+      ok(await sb.from("filmes").insert({ criado_por: membro.id, ...f }));
     },
     async editarFilme(id, campos) {
       const { membro } = await this.sessao();

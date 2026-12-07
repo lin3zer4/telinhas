@@ -153,6 +153,7 @@ window.TELINHAS = {
     {
       mes: "2026-12", id: "vox",
       capa: "fotos/capa-vox.jpg", contracapa: "fotos/contracapa-vox.jpg",
+      drive_url: "https://drive.google.com/file/d/1WLjX1h56FQDd4VaRkO0fKpMr_mcfLaFU/view?usp=drive_link",
       ficha: [
         ["Original", "Vox"],
         ["Autora", "Christina Dalcher, linguista dos Estados Unidos"],

@@ -209,12 +209,14 @@
   let calVer = null, calEventos = [];
 
   function marcasDoCalendario() {
-    const L = C.livro, M = {};
+    const L = livroDe(chaveMes(calVer.ano, calVer.mes + 1)), M = {};
     const add = (k, o) => { M[k] = Object.assign(M[k] || {}, o); };
-    for (let d = data(L.inicio); d <= data(L.fim); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) add(iso(d), { lendo: true });
-    add(L.inicio, { tipo: "inicio", nota: "início" });
-    Object.entries(L.metas || {}).forEach(([k, n]) => add(k, { meta: n }));
-    add(L.fim, { meta: L.capitulos ? `fim! cap. ${L.capitulos}` : "fim da leitura" });
+    if (L) {
+      for (let d = data(L.inicio); d <= data(L.fim); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) add(iso(d), { lendo: true });
+      add(L.inicio, { tipo: "inicio", nota: "início" });
+      Object.entries(L.metas || {}).forEach(([k, n]) => add(k, { meta: n }));
+      add(L.fim, { meta: L.capitulos ? `fim! cap. ${L.capitulos}` : "fim da leitura" });
+    }
     calEventos.forEach(e => {
       if (e.tipo === "encontro") add(e.data, { tipo: "encontro", nota: "discussão" });
       else if (e.tipo === "filme") add(e.data, { tipo: "filme", nota: "sessão" });
@@ -256,31 +258,36 @@
         <button class="seta" type="button" data-cal="-1" aria-label="Mês anterior">‹</button>
         <div class="titulo-mes"><h3>${MESES[mes].toUpperCase()}</h3><span class="ano">${ano}</span></div>
         <button class="seta" type="button" data-cal="1" aria-label="Próximo mês">›</button>
-        ${livroNoMes ? `<span class="lendo-tit">${esc(C.livro.titulo.toLowerCase())} ♡</span>` : ""}
+        ${livroNoMes ? `<span class="lendo-tit">${esc((livroDe(chaveMes(ano, mes + 1)) || C.livro).titulo.toLowerCase())} ♡</span>` : ""}
       </div>
       <div class="cal">${h}</div>
       ${LEG.length ? `<div class="legenda">${LEG.map(([, x]) => `<span>${x}</span>`).join("")}</div>` : `<p class="legenda vazia">nada marcado neste mês ainda.</p>`}`;
   }
 
+  function iniciarCal() { const ini = data(C.livro.inicio), base = hoje < ini ? ini : hoje; calVer = { ano: base.getFullYear(), mes: base.getMonth() }; }
   function calendario(eventos) {
     calEventos = eventos;
-    if (!calVer) { const ini = data(C.livro.inicio), base = hoje < ini ? ini : hoje; calVer = { ano: base.getFullYear(), mes: base.getMonth() }; }
+    if (!calVer) iniciarCal();
     return `<div class="papel calpapel" id="cal">${calMiolo()}</div>`;
   }
 
   // ---------- os dois grandes momentos: início da leitura e encontro ----------
   const porExtenso = d => `${d.getDate()} de ${MESES[d.getMonth()]}`;
   const faltaTxt = d => { const n = Math.round((d - hoje) / DIA); return n > 1 ? `faltam ${n} dias` : n === 1 ? "é amanhã!" : n === 0 ? "é hoje!" : ""; };
-  function encontroDoLivro(eventos) { return eventos.find(e => e.tipo === "encontro" && data(e.data) >= data(C.livro.inicio) && !(C.historico || []).some(h => h.encontro === e.data)); }
+  function encontroDoLivro(eventos, L = C.livro) {
+    const h = (C.historico || []).find(x => x.mes === L.inicio.slice(0, 7));
+    if (h && h.encontro) return eventos.find(e => e.tipo === "encontro" && e.data === h.encontro);
+    return eventos.find(e => e.tipo === "encontro" && data(e.data) >= data(L.inicio) && !(C.historico || []).some(x => x.encontro === e.data));
+  }
 
-  function destaques(eventos, presencas, membros, filmesMes = [], cks = []) {
-    const L = C.livro, ini = data(L.inicio), fim = data(L.fim), enc = encontroDoLivro(eventos);
+  function destaques(eventos, presencas, membros, filmesMes = [], cks = [], L = C.livro, nomeMesFilmes = C.filmesMesNome) {
+    const ini = data(L.inicio), fim = data(L.fim), enc = encontroDoLivro(eventos, L);
     const nomeDe = id => (membros.find(m => m.id === id) || {}).nome || "";
     let estado = faltaTxt(ini);
     if (!estado) estado = hoje <= fim ? `dia ${Math.round((hoje - ini) / DIA) + 1} de ${Math.round((fim - ini) / DIA) + 1}` : "concluído ✓";
     // o mês acabou de vez quando a leitura terminou e o encontro já passou
     const encFeito = enc && data(enc.data) < hoje, livroFeito = hoje > fim;
-    const porSemana = Math.ceil(L.capitulos / Math.max(1, Math.round((fim - ini) / DIA / 7)));
+    const porSemana = Math.ceil((L.capitulos || 0) / Math.max(1, Math.round((fim - ini) / DIA / 7)));
     let encHTML;
     if (enc) {
       const d = data(enc.data), ps = presencas.filter(p => p.evento_id === enc.id), meu = EU && ps.find(p => p.membro_id === EU.id);
@@ -327,7 +334,7 @@
           <div class="arte">${ICONES.filme}<span class="dd">${filmesMes.length}</span><span class="mm">filmes</span></div>
           <div class="txt">
             <div class="topo-convite"><span class="tags"><span class="tag filme">filme</span></span><span class="selinho">${encFeito ? "concluído ✓" : "data a definir"}</span></div>
-            <small>filmes de ${esc(C.filmesMesNome)}</small>
+            <small>filmes de ${esc(nomeMesFilmes)}</small>
             <div class="metades">${filmesMes.map(f => `
               <div class="metade">
                 <span class="quem-esc">${f.nota === SORTEADO ? (nomeDe(f.criado_por) ? "indicação " + daDe(nomeDe(f.criado_por)) : "sorteado") : f.tipo === "escolha" && nomeDe(f.criado_por) ? "escolha " + daDe(nomeDe(f.criado_por)) : "votação"}</span>
@@ -342,7 +349,7 @@
   }
 
   function fichas(eventos, presencas, membros, soProximos) {
-    if (!eventos.length) return soProximos ? `<p class="vazio-msg">Nada marcado daqui para frente. O que já rolou está nos envelopes aqui em cima.</p>` : `<p class="vazio-msg">Nenhum evento ainda. Crie o primeiro aqui embaixo.</p>`;
+    if (!eventos.length) return soProximos ? `<p class="vazio-msg">Nada marcado daqui para frente. Para ver o que já rolou, volte o mês no calendário.</p>` : `<p class="vazio-msg">Nenhum evento ainda. Crie o primeiro aqui embaixo.</p>`;
     const nome = id => (membros.find(m => m.id === id) || {}).nome || "alguém";
     const ROT = { vou: "vou", talvez: "talvez", nao: "não vou" };
     return `<div class="fichas">${eventos.map(e => {
@@ -381,72 +388,44 @@
       </form>
     </details>`;
 
+  // eventos de um mês: os do próprio mês e o encontro de discussão dele (que pode cair no mês seguinte)
+  function eventosDoMes(eventos, chave) {
+    const H = C.historico || [], h = H.find(x => x.mes === chave);
+    return eventos.filter(e => (h && e.data === h.encontro) || (e.data.slice(0, 7) === chave && !H.some(x => x !== h && x.encontro === e.data)));
+  }
+
+  // a Programação mostra o mês que está aberto no calendário
   async function programacao() {
-    const [eventos, presencas, membros, filmesMes, cks] = await Promise.all([DB.eventos(), DB.presencas(), DB.membros(), filmesDoMes(C.filmesMes), DB.checkins(C.livro.inicio.slice(0, 7))]);
-    // o que já passou vai para o wrapped; aqui ficam só os próximos
-    const ativos = eventos.filter(e => data(e.data) >= hoje);
-    const mesAtual = C.livro.inicio.slice(0, 7);
-    const topo = mesConcluido(mesAtual) ? fimDeMes(mesAtual, ativos) : destaques(eventos, presencas, membros, filmesMes, cks);
-    const H = historico();
-    const cartas = await Promise.all(H.map(W => cartaDoMes(W, H)));
-    const envelopes = H.length ? `<section class="bloco">${rot("guardado com carinho", "Os meses que passaram", "Toque no envelope para abrir.")}
-        <div class="envelopes">${H.map((W, i) => envelopeHTML(W, cartas[i])).join("")}</div></section>` : "";
-    return `
-      ${cab("Programação", "")}
-      ${mesConcluido(mesAtual) ? "" : `<div class="mes-agora"><small>agora</small><b>${MESES[Number(mesAtual.slice(5)) - 1]}</b></div>`}
-      <section class="bloco colado">${topo}</section>
-      ${envelopes}
-      <section class="bloco">${calendario(eventos)}</section>
-      <section class="bloco">${rot("confirmados", "Agenda", "Confirme presença em cada um. Todo mundo vê quem vai.")}${fichas(ativos, presencas, membros, true)}${formEvento()}</section>`;
-  }
-
-  // envelope de um mês concluído: fechado com selo; abre e mostra a carta (o wrapped do mês)
-  const envAbertos = new Set();
-  function envelopeHTML(W, carta) {
-    const [a, m] = W.mes.split("-").map(Number), aberto = envAbertos.has(W.mes);
-    return `
-      <div class="envelope${aberto ? " aberto" : ""}" data-env="${W.mes}">
-        <button class="env" type="button" data-envelope="${W.mes}" aria-expanded="${aberto}" aria-label="${aberto ? "Fechar" : "Abrir"} o envelope de ${MESES[m - 1]}">
-          <span class="env-fundo"></span>
-          <span class="env-papel"><small>telinhas</small><b>${MESES[m - 1]}</b></span>
-          <span class="env-bolso"></span>
-          <span class="env-aba"></span>
-          <span class="env-selo" aria-hidden="true">T</span>
-          <span class="env-sobre"><span class="env-para">para: as telinhas</span><span class="env-mes">${MESES[m - 1]}<small>${a}</small></span></span>
-          <span class="env-carimbo">concluído ✓</span>
-          <span class="env-dica">${aberto ? "fechar" : "abrir"}</span>
-        </button>
-        <div class="env-carta wrap"${aberto ? "" : " hidden"}>${carta}</div>
-      </div>`;
-  }
-
-  // quando o mês acaba: um convite para o wrapped e o próximo mês "a definir"
-  function fimDeMes(chave, ativos) {
-    const [a, m] = chave.split("-").map(Number), prox = new Date(a, m, 1);
-    const enc = ativos.find(e => e.tipo === "encontro");
-    return `
+    if (!calVer) iniciarCal();
+    const chave = chaveMes(calVer.ano, calVer.mes + 1), nome = MESES[calVer.mes];
+    const mesAtual = C.livro.inicio.slice(0, 7), L = livroDe(chave);
+    const [eventos, presencas, membros, filmesMes, cks] = await Promise.all([DB.eventos(), DB.presencas(), DB.membros(), filmesDoMes(chave), DB.checkins(chave)]);
+    const doMes = eventosDoMes(eventos, chave);
+    const concluido = mesConcluido(chave), futuro = chave > mesAtual;
+    let topo;
+    if (L) topo = destaques(doMes, presencas, membros, filmesMes, cks, L, nome);
+    else topo = `
       <div class="destaques">
-        <a class="papel convite c-wrap" href="#programacao" data-abre-env="${chave}">
-          <div class="arte"><span class="dd">✓</span><span class="mm">${MES3[m - 1]}</span></div>
-          <div class="txt">
-            <div class="topo-convite"><span class="tags"><span class="tag concluido">concluído ✓</span></span></div>
-            <small>${MESES[m - 1]} acabou</small>
-            <h3>o wrapped de ${MESES[m - 1]}</h3>
-            <p class="muted">Livro, filmes, encontro, estrelas e reviews do mês, tudo num lugar só.</p>
-            <span class="lnk-ck">abrir o envelope ↓</span>
-          </div>
-        </a>
         <article class="papel convite c-prox">
-          <div class="arte">${ICONES.livro}<span class="mm">${MES3[prox.getMonth()]}</span></div>
+          <div class="arte">${ICONES.livro}<span class="mm">${MES3[calVer.mes]}</span></div>
           <div class="txt">
-            <div class="topo-convite"><span class="tags"><span class="tag livro">livro</span><span class="tag filme">filmes</span></span><span class="selinho">a definir</span></div>
-            <small>próximo mês</small>
-            <h3>${MESES[prox.getMonth()]}</h3>
-            <p class="muted">${enc ? `Próximo encontro: ${porExtenso(data(enc.data))}.` : "O livro e os filmes saem do sorteio."}</p>
-            <a class="lnk-ck" href="#sorteio">ir para o sorteio →</a>
+            <div class="topo-convite"><span class="tags"><span class="tag livro">livro</span><span class="tag filme">filmes</span></span><span class="selinho">${futuro ? "a definir" : "sem registro"}</span></div>
+            <small>${futuro ? "mais pra frente" : "antes do clube"}</small>
+            <h3>${nome}</h3>
+            <p class="muted">${futuro ? "O livro e os filmes saem do sorteio." : "Nada marcado neste mês."}</p>
+            ${futuro ? `<a class="lnk-ck" href="#sorteio">ir para o sorteio →</a>` : ""}
           </div>
         </article>
       </div>`;
+    // agenda: no mês de agora, tudo que vem pela frente; nos outros, o que teve naquele mês
+    const agenda = chave === mesAtual ? eventos.filter(e => data(e.data) >= hoje) : doMes;
+    const etiqueta = concluido ? `<small>concluído ✓</small>` : chave === mesAtual ? `<small>agora</small>` : futuro ? `<small>em breve</small>` : "";
+    return `
+      ${cab("Programação", "")}
+      <div class="mes-agora"><button class="seta" type="button" data-cal="-1" aria-label="Mês anterior">‹</button>${etiqueta}<b>${nome}</b><button class="seta" type="button" data-cal="1" aria-label="Próximo mês">›</button>${chave !== mesAtual ? `<button class="sort-lnk volta-agora" type="button" data-cal-agora>voltar para ${MESES[Number(mesAtual.slice(5)) - 1]}</button>` : ""}</div>
+      <section class="bloco colado">${topo}</section>
+      <section class="bloco">${calendario(eventos)}</section>
+      <section class="bloco">${rot(concluido ? "o que teve" : "confirmados", "Agenda", concluido ? `Os encontros de ${nome}.` : "Confirme presença em cada um. Todo mundo vê quem vai.")}${fichas(agenda, presencas, membros, chave === mesAtual)}${concluido ? "" : formEvento()}</section>`;
   }
 
   // ---------- filmes (dá para trocar de mês) ----------
@@ -1528,14 +1507,6 @@
     z.querySelector(".fechar").focus();
   }
   app.addEventListener("click", e => { const z = e.target.closest("[data-zoom]"); if (z) abrirPoster(z.dataset.zoom); });
-  // convite "abrir o envelope": abre e rola até ele
-  app.addEventListener("click", e => {
-    const a = e.target.closest("[data-abre-env]"); if (!a) return;
-    e.preventDefault();
-    const env = $(`.envelope[data-env="${a.dataset.abreEnv}"]`); if (!env) return;
-    if (!env.classList.contains("aberto")) env.querySelector("[data-envelope]").click();
-    env.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
   app.addEventListener("keydown", e => { const z = e.target.closest("[data-zoom]"); if (z && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrirPoster(z.dataset.zoom); } });
 
   // ---------- ações nas páginas ----------
@@ -1611,20 +1582,16 @@
       const n = new Date(a, m - 1 + Number(t.dataset.mesFilme), 1);
       filmesVer = chaveMes(n.getFullYear(), n.getMonth() + 1);
       mostrar();
-    } else if (t.dataset.envelope) {
-      const k = t.dataset.envelope, env = t.closest(".envelope"), abrir = !envAbertos.has(k);
-      abrir ? envAbertos.add(k) : envAbertos.delete(k);
-      env.classList.toggle("aberto", abrir);
-      t.setAttribute("aria-expanded", abrir);
-      t.querySelector(".env-dica").textContent = abrir ? "fechar" : "abrir";
-      env.querySelector(".env-carta").hidden = !abrir;
     } else if (t.dataset.wrap) {
       wrapVer = t.dataset.wrap;
       mostrar();
     } else if (t.dataset.cal) {
       const n = new Date(calVer.ano, calVer.mes + Number(t.dataset.cal), 1);
       calVer = { ano: n.getFullYear(), mes: n.getMonth() };
-      $("#cal").innerHTML = calMiolo();
+      mostrar();
+    } else if (t.hasAttribute("data-cal-agora")) {
+      iniciarCal();
+      mostrar();
     }
   });
   app.addEventListener("change", e => {

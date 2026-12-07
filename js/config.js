@@ -21,7 +21,7 @@ window.TELINHAS = {
   perfis: {
     dominioEmail: "perfil.telinhas",
     // cor de cada perfil (nome em minúsculo). Quem não estiver aqui ganha uma da lista "outras".
-    cores: { line: "#C8323C", andy: "#E9A93B", yas: "#E07BA8", isa: "#7B5EA7", vi: "#1F4E5F", liv: "#8F9258", carlinhos: "#D9733B", duds: "#3E8E7E", stella: "#3557A8" },
+    cores: { line: "#C8323C", andy: "#E9A93B", yas: "#E07BA8", isa: "#7B5EA7", vi: "#1F4E5F", liv: "#8F9258", carlinhos: "#D9733B", duds: "#3E8E7E", stella: "#3557A8", bia: "#9C3D54" },
     // artigo antes do nome ("escolha do carlinhos"). Quem não estiver aqui usa "da".
     artigos: { carlinhos: "do" },
     // ícones que cada uma pode escolher para o perfil (adesivos de fotos/adesivos/)
@@ -218,6 +218,7 @@ window.TELINHAS = {
       { id: "m7", nome: "carlinhos", dia_aniversario: null, mes_aniversario: null },
       { id: "m8", nome: "duds", dia_aniversario: 10, mes_aniversario: 4 },
       { id: "m9", nome: "stella", dia_aniversario: null, mes_aniversario: null },
+      { id: "m10", nome: "bia", dia_aniversario: null, mes_aniversario: null },
     ],
     sugestoes: [
       { id: 60, tipo: "livro", titulo: "Vox", titulo_original: "", autor: "Christina Dalcher", ano: 2018, capa_url: "https://covers.openlibrary.org/b/id/10187413-M.jpg", nota: "", fonte: "manual", fonte_id: null, sugerido_por: "m5", criado_em: "2026-11-25T12:00:00Z" },

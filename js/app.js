@@ -1400,6 +1400,8 @@
     const lista = await DB.perfis();
     const p = id && lista.find(x => x.id === id);
     const meu = p && EU && EU.id === p.id;
+    let ultimoId = null; try { ultimoId = localStorage.getItem("telinhas-ultimo"); } catch (_) {}
+    const ultimo = !EU && !p && ultimoId && lista.find(x => x.id === ultimoId);
     P.innerHTML = meu ? `
       <div class="perfis-caixa">
         <button class="perfis-x" type="button" data-perfis="fechar" aria-label="Fechar">${IC.fechar}</button>
@@ -1433,7 +1435,12 @@
       <div class="perfis-caixa">
         <button class="perfis-x" type="button" data-perfis="fechar" aria-label="Fechar">${IC.fechar}</button>
         <h2 class="perfis-tit">quem está aí?</h2>
-        <div class="perfis-grade">${lista.map(m => `
+        ${ultimo ? `
+        <button class="perfil continuar" type="button" data-perfil="${esc(ultimo.id)}">
+          ${avatar(ultimo.nome, "", ultimo.icone)}<span><small>continuar como</small><b>${esc(ultimo.nome.toLowerCase())}</b></span>
+        </button>
+        <p class="perfis-sub">ou escolha outro perfil</p>` : ""}
+        <div class="perfis-grade${ultimo ? " menor" : ""}">${lista.filter(m => !ultimo || m.id !== ultimo.id).map(m => `
           <button class="perfil${EU && EU.id === m.id ? " atual" : ""}" type="button" data-perfil="${esc(m.id)}">
             ${avatar(m.nome, "", m.icone)}<b>${esc(m.nome.toLowerCase())}</b><small>${EU && EU.id === m.id ? "trocar ícone" : m.tem_senha ? "" : "criar senha"}</small>
           </button>`).join("")}
@@ -1468,6 +1475,7 @@
       const novo = !!f.dataset.novo;
       if (novo) await DB.criarSenha(f.dataset.id, d.senha);
       else await DB.entrarPerfil(f.dataset.id, d.senha);
+      try { localStorage.setItem("telinhas-ultimo", f.dataset.id); } catch (_) {}
       fecharPerfis(); await mostrar();
       if (novo && EU) abrirPerfis(EU.id);
       else aviso(`Oi, ${EU ? EU.nome.toLowerCase() : ""}! ♡`);

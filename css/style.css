@@ -639,7 +639,18 @@ body.sem-rolar{overflow:hidden}
 .perfis-caixa{position:relative;width:min(640px,100%);display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;margin:auto}
 .perfis-x{position:fixed;top:14px;right:14px;width:42px;height:42px;border-radius:50%;border:1.5px solid rgba(246,235,221,.85);background:transparent;color:var(--creme);font-size:1rem;cursor:pointer}
 .perfis-tit,.perfis-caixa h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.2rem,8vw,3.6rem);line-height:1;color:var(--creme)}
-.perfis-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,4vw,30px) clamp(14px,4vw,34px);width:100%;max-width:520px}
+.perfis-grade{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(14px,3vw,24px) clamp(10px,3vw,22px);width:100%;max-width:600px}
+.perfis-grade .perfil{width:clamp(66px,20vw,96px)}
+.perfis-grade .av{max-width:96px;font-size:clamp(2rem,8vw,3rem);border-radius:24%}
+.perfis-grade .perfil b{font-size:clamp(1rem,3.4vw,1.25rem)}
+.perfis-grade.menor .perfil{width:clamp(60px,18vw,80px)}
+.perfis-grade.menor .av{max-width:80px;font-size:clamp(1.8rem,7vw,2.6rem)}
+.perfil.continuar{flex-direction:row;gap:16px;padding:12px 26px 12px 12px;border-radius:22px;background:rgba(251,244,234,.12);border:1.5px solid rgba(251,244,234,.45);text-align:left}
+.perfil.continuar .av,.perfil.continuar .av-luzes{width:84px;flex:none;font-size:3rem}
+.perfil.continuar span{display:flex;flex-direction:column;gap:6px}
+.perfil.continuar b{font-size:clamp(1.6rem,6vw,2.2rem)}
+.perfil.continuar small{font-size:.8rem;opacity:.85;white-space:nowrap}
+.perfil.continuar:hover{background:rgba(251,244,234,.2)}
 .perfil{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
 .perfil b{font-family:var(--serif);font-weight:400;font-size:clamp(1.15rem,3.6vw,1.5rem);color:var(--creme);line-height:1}
 .perfil small{min-height:1em;font-size:.72rem;letter-spacing:.06em;color:var(--creme-2);opacity:.8}
@@ -679,8 +690,6 @@ body.sem-rolar{overflow:hidden}
 .mini-seg span{padding:4px 12px}
 .reviews li.secreta{background:repeating-linear-gradient(-45deg,transparent 0 8px,rgba(42,33,28,.04) 8px 16px);border-radius:8px}
 .cadeado{margin-left:auto;font-size:.7rem;font-weight:600;letter-spacing:.04em;color:var(--tinta-suave);background:var(--papel-2);padding:2px 8px;border-radius:999px}
-/* 7 perfis: o último fica no meio */
-.perfis-grade .perfil:last-child:nth-child(3n+1){grid-column:2}
 .livro-onde{margin:2px 0 0}
 
 /* ---------- check-in do livro do mês ---------- */

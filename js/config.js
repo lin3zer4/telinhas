@@ -199,6 +199,7 @@ window.TELINHAS = {
     ["Aniversariante escolhe o filme.", "No mês de aniversário, cada aniversariante escolhe um filme."],
     ["Uma aniversariante só, um filme vai para votação.", "Se no mês só tiver uma aniversariante, ela escolhe um e o outro filme é decidido por votação."],
     ["Pelo menos um filme não-estadunidense.", "Entre as opções de toda votação precisa ter ao menos um filme de origem fora dos Estados Unidos."],
+    ["Se 4 pessoas já leram ou assistiram, melhor não indicar.", "Vale para livro e filme. Antes de indicar, confira se a maioria ainda não conhece."],
   ],
   combinados: [
     "Pode ir ao encontro sem ter terminado.",

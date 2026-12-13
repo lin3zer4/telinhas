@@ -192,7 +192,7 @@ window.TELINHAS = {
   filmesMesNome: "novembro",
   // lugar reservado na pasta Filmes enquanto um filme do sorteio não chega
   // (ex.: alguém trocou a indicação). Some sozinho quando o filme entrar.
-  filmesAguardando: { "2026-12": ["indicação do carlinhos"] },
+  filmesAguardando: {},
 
   // --- Regras -------------------------------------------------------
   regras: [
